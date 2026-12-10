@@ -1,0 +1,3006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HPCL — CNG Cascade Arrival, Filling, Reconciliation & Cloud Sync Portal (NB GA v14)</title>
+  <style>
+    :root {
+      --hp-navy: #002b5c;
+      --hp-blue: #00458c;
+      --hp-red: #e31837;
+      --bg-light: #f1f5f9;
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background-color: var(--bg-light); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; }
+
+    .official-logos-row { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .logo-frame {
+      background: #fff; border-radius: 9px; padding: 4px 7px; height: 74px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.25); flex-shrink: 0;
+    }
+    .logo-frame img.master-logo-img { height: 64px; width: auto; display: block; }
+    .logo-frame img.happiness-logo-img { height: 62px; width: auto; display: block; }
+
+    /* Top Header - Balanced Single Compact Row */
+    .top-header {
+      background: linear-gradient(90deg, #001f42 0%, #002b5c 55%, #003775 100%);
+      color: #fff;
+      padding: 9px 20px;
+      border-bottom: 5px solid var(--hp-red);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: nowrap;
+      gap: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    }
+    @media (max-width: 1240px) { .top-header { flex-wrap: wrap; } }
+    .brand-left {
+      display: flex; align-items: center; gap: 12px;
+      flex: 1 1 auto; min-width: 280px;
+    }
+    .brand-titles { flex: 1 1 auto; min-width: 0; }
+    .brand-titles .org-line { display: flex; align-items: center; gap: 8px; }
+    .org-name {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.7px; color: #cbd5e1;
+      text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .portal-title {
+      font-size: 15.5px; font-weight: 800; color: #fff; margin: 2px 0; line-height: 1.25;
+    }
+    .portal-title-hi {
+      display: block; font-size: 12px; font-weight: 600; color: #fde047; margin-top: 1px;
+    }
+    .ga-subtitle {
+      font-size: 11px; color: #38bdf8; font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .header-controls {
+      display: flex; align-items: center; justify-content: flex-end;
+      gap: 8px; flex: 0 0 auto; flex-wrap: nowrap;
+    }
+    @media (max-width: 1240px) { .header-controls { flex-wrap: wrap; justify-content: flex-start; } }
+    .hdr-stat-box {
+      background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.18);
+      padding: 6px 10px; border-radius: 8px; font-size: 11px; line-height: 1.3;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .hdr-stat-box .stat-lbl { color: #cbd5e1; font-size: 10px; font-weight: 600; display: block; }
+    .hdr-stat-box .stat-val { color: #fff; font-weight: 800; font-size: 12px; }
+    .hdr-stat-box .stat-val.gold { color: #facc15; }
+    .live-dot {
+      display: inline-block; width: 7px; height: 7px; background: #22c55e; border-radius: 50%; margin-right: 4px;
+    }
+
+    .session-pill {
+      background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.22);
+      padding: 6px 10px; border-radius: 8px; font-size: 11.5px; display: flex; align-items: center; gap: 7px;
+      white-space: nowrap; flex-shrink: 0;
+    }
+
+    /* Login Overlay */
+    .login-wrap {
+      max-width: 560px; width: 100%; margin: 40px auto; padding: 0 20px; flex: 1;
+    }
+    .login-card {
+      background: var(--card-bg); border-radius: 14px; border: 1px solid var(--border);
+      box-shadow: 0 10px 25px rgba(0,0,0,0.08); overflow: hidden;
+    }
+    .login-header {
+      background: var(--hp-navy); color: #fff; padding: 18px 22px; border-bottom: 4px solid var(--hp-red);
+    }
+    .login-body { padding: 22px; }
+
+    /* Main Container */
+    .main-wrap { max-width: 1420px; width: 100%; margin: 20px auto; padding: 0 20px; flex: 1; }
+
+    /* Sub Navigation Bar */
+    .sub-nav {
+      background: var(--card-bg); padding: 10px 16px; border-radius: 10px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06); display: flex; align-items: center;
+      justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 18px;
+      border: 1px solid var(--border);
+    }
+    .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab-btn {
+      border: none; background: transparent; color: #334155; padding: 8px 13px;
+      border-radius: 7px; font-size: 12.5px; font-weight: 700; cursor: pointer; transition: 0.15s;
+    }
+    .tab-btn:hover { background: #f1f5f9; }
+    .tab-btn.active { background: var(--hp-navy); color: #fff; }
+    .status-badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .badge-chip {
+      font-size: 12px; font-weight: 700; padding: 6px 11px; border-radius: 6px;
+      background: #f1f5f9; color: var(--hp-navy); border: 1px solid #cbd5e1;
+    }
+    .sync-ok { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .sync-pending { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+
+    /* Section Card */
+    .section-card {
+      background: var(--card-bg); border-radius: 12px; border: 1px solid var(--border);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04); overflow: hidden; margin-bottom: 20px;
+    }
+    .section-banner {
+      background: linear-gradient(90deg, #003066 0%, #00458c 100%);
+      color: #fff; padding: 12px 20px; display: flex; align-items: center; justify-content: space-between;
+      font-weight: 700; font-size: 14px; flex-wrap: wrap; gap: 10px;
+    }
+    .banner-pill {
+      background: #fff; color: var(--hp-navy); font-size: 12px; font-weight: 800;
+      padding: 3px 12px; border-radius: 20px;
+    }
+    .section-body { padding: 20px; }
+
+    /* Forms & Grids */
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    .grid-6 { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; margin-bottom: 13px; }
+    .form-group label { font-size: 12.5px; font-weight: 700; color: #1e293b; }
+    .form-group label .hi { display: block; font-size: 11.5px; font-weight: 600; color: #475569; margin-top: 1px; }
+    .form-control {
+      padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 13px;
+      background: #fff; color: var(--text-main); outline: none; transition: 0.15s;
+    }
+    .form-control:focus { border-color: var(--hp-blue); box-shadow: 0 0 0 3px rgba(0,69,140,0.12); }
+    .form-control:read-only, .form-control:disabled {
+      background: #e2e8f0; color: #0f172a; font-weight: 700; cursor: not-allowed;
+    }
+
+    /* Buttons */
+    .btn {
+      border: none; padding: 10px 16px; border-radius: 7px; font-weight: 700; font-size: 13px;
+      cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-primary { background: var(--hp-navy); color: #fff; }
+    .btn-primary:hover { background: var(--hp-blue); }
+    .btn-red { background: var(--hp-red); color: #fff; }
+    .btn-red:hover { background: #be122c; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { background: #15803d; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-outline { background: #fff; color: var(--hp-navy); border: 1px solid #cbd5e1; }
+    .btn-outline:hover { background: #f8fafc; }
+    .btn-sm { padding: 6px 10px; font-size: 11.5px; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f8fafc; color: #334155; font-weight: 700; white-space: nowrap; }
+    tr:hover td { background: #f8fafc; }
+
+    /* Status Pills */
+    .status-pill {
+      display: inline-block; padding: 3px 9px; border-radius: 12px; font-size: 11px; font-weight: 700;
+    }
+    .st-arrived { background: #e0f2fe; color: #0369a1; }
+    .st-transit { background: #fef3c7; color: #b45309; }
+    .st-progress { background: #dbeafe; color: #1d4ed8; }
+    .st-completed { background: #dcfce7; color: #15803d; }
+    .st-rejected { background: #fee2e2; color: #b91c1c; }
+    .st-deviation { background: #ffedd5; color: #c2410c; border: 1px solid #fdba74; }
+
+    /* KPI & Clickable Vehicle Status Cards */
+    .kpi-card {
+      background: #f8fafc; border: 1px solid #cbd5e1; border-left: 4px solid var(--hp-navy);
+      border-radius: 9px; padding: 12px 14px;
+    }
+    .kpi-card .kpi-title { font-size: 11.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+    .kpi-card .kpi-num { font-size: 21px; font-weight: 800; color: var(--hp-navy); margin-top: 4px; }
+    .kpi-card .kpi-sub { font-size: 11.5px; color: #475569; margin-top: 2px; }
+
+    .fleet-stage-card {
+      background: #fff; border: 2px solid #cbd5e1; border-radius: 10px; padding: 14px;
+      cursor: pointer; transition: 0.15s; text-align: left; position: relative;
+    }
+    .fleet-stage-card:hover { border-color: var(--hp-blue); transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0,0,0,0.06); }
+    .fleet-stage-card.selected { border-color: var(--hp-red); background: #fff1f2; }
+    .fleet-stage-count {
+      font-size: 26px; font-weight: 900; color: var(--hp-navy); margin: 4px 0;
+    }
+    .fleet-stage-label { font-size: 12px; font-weight: 700; color: #334155; line-height: 1.3; }
+    .fleet-stage-hint { font-size: 10.5px; color: var(--hp-blue); font-weight: 700; margin-top: 6px; }
+
+    .drilldown-panel {
+      background: #f8fafc; border: 1px solid #94a3b8; border-left: 5px solid var(--hp-red);
+      border-radius: 10px; padding: 16px; margin-top: 14px; margin-bottom: 18px;
+    }
+
+    /* Live Camera Only Box */
+    .photo-box {
+      border: 1px dashed #64748b; border-radius: 8px; padding: 12px; text-align: center;
+      background: #f8fafc;
+    }
+    .photo-preview {
+      max-height: 135px; max-width: 100%; border-radius: 6px; margin-top: 8px; display: none;
+      border: 1px solid #cbd5e1;
+    }
+    .live-cam-video {
+      width: 100%; max-height: 230px; border-radius: 8px; background: #000; margin-top: 8px; display: none;
+    }
+
+    /* Arrival Card */
+    .arrival-card {
+      background: #f0fdf4; border: 1px solid #86efac; border-left: 5px solid var(--success);
+      border-radius: 10px; padding: 18px; margin-bottom: 18px;
+    }
+
+    /* Priority Dispatch Banner */
+    .priority-card {
+      background: linear-gradient(135deg, #002b5c 0%, #00458c 100%);
+      color: #fff; border-radius: 10px; padding: 16px 20px; margin-bottom: 18px;
+      border-left: 6px solid #facc15; box-shadow: 0 4px 10px rgba(0,43,92,0.18);
+    }
+    .priority-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-top: 10px;
+    }
+    .priority-metric {
+      background: rgba(255,255,255,0.12); padding: 9px 11px; border-radius: 6px; font-size: 12px;
+    }
+    .clubbed-box {
+      background: rgba(250, 204, 21, 0.16); border: 1px solid rgba(250, 204, 21, 0.55);
+      border-radius: 8px; padding: 10px 14px; margin-top: 10px; font-size: 12.5px;
+    }
+
+    /* Override Box */
+    .override-box {
+      background: #fff7ed; border: 1px solid #fed7aa; border-left: 4px solid var(--warning);
+      border-radius: 8px; padding: 12px; margin-bottom: 14px;
+    }
+
+    /* Verification Trip Card */
+    .verify-card {
+      border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px; margin-bottom: 14px;
+      background: #f8fafc; display: grid; grid-template-columns: 1.5fr 1fr auto; gap: 16px; align-items: center;
+    }
+    @media (max-width: 820px) { .verify-card { grid-template-columns: 1fr; } }
+    .thumb-pair { display: flex; gap: 10px; flex-wrap: wrap; }
+    .thumb-item { text-align: center; font-size: 11px; color: var(--text-muted); }
+    .thumb-item img {
+      width: 120px; height: 85px; object-fit: cover; border-radius: 6px; border: 1px solid #94a3b8;
+      background: #fff;
+    }
+
+    /* Common Master Box */
+    .common-master-box {
+      background: #eff6ff; border: 1px solid #bfdbfe; border-left: 5px solid var(--hp-blue);
+      border-radius: 10px; padding: 16px; margin-bottom: 20px;
+    }
+
+    /* Footer */
+    .footer {
+      background: var(--hp-navy); color: #cbd5e1; padding: 12px 28px; font-size: 12px;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: auto;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- TOP HEADER -->
+  <header class="top-header">
+    <div class="brand-left">
+      <div class="official-logos-row">
+        <div class="logo-frame" title="Hindustan Petroleum Master Logo">
+          <img class="master-logo-img" src="data:image/jpeg;base64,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" alt="Hindustan Petroleum Master Logo" />
+        </div>
+        
+      </div>
+      <div class="brand-titles">
+        <div class="org-line">
+          <span class="org-name">HINDUSTAN PETROLEUM CORPORATION LIMITED</span>
+        </div>
+        <div class="portal-title">
+          LCV / HCV Cascade Arrival, Filling, Reconciliation & Cloud Portal
+          <span class="portal-title-hi">एलसीवी / एचसीवी कैस्केड आगमन, फिलिंग, मिलान एवं सत्यापन पोर्टल</span>
+        </div>
+        <div class="ga-subtitle">📍 Nainital-Bijnor (NB) Geographical Area — नैनीताल-बिजनौर भौगोलिक क्षेत्र</div>
+      </div>
+    </div>
+
+    <div class="header-controls">
+      <div class="hdr-stat-box">
+        <span class="stat-lbl"><span class="live-dot"></span>System IST Time (समय)</span>
+        <span class="stat-val" id="liveClock">--:--:-- IST</span>
+      </div>
+
+      <div class="hdr-stat-box">
+        <span class="stat-lbl">System Date (दिनांक)</span>
+        <span class="stat-val" id="sysDateDisplay">--</span>
+      </div>
+
+      <div class="hdr-stat-box">
+        <span class="stat-lbl">HPCL Operational Gas Day</span>
+        <span class="stat-val gold" id="opDateDisplay">--</span>
+      </div>
+
+      <div id="sessionHeaderBox" class="session-pill hidden">
+        <span>👤 <strong id="sessUserName">-</strong> (<span id="sessUserRole">-</span>)</span>
+        <button class="btn btn-red btn-sm" onclick="logoutUser()">Sign Out / लॉग आउट</button>
+      </div>
+
+      <div class="logo-frame" title="Delivering Happiness">
+          <img class="happiness-logo-img" src="data:image/jpeg;base64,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" alt="Delivering Happiness Logo" />
+        </div>
+    </div>
+  </header>
+
+  <!-- ================= SIGN-IN SCREEN ================= -->
+  <div id="loginScreen" class="login-wrap">
+    <div class="login-card">
+      <div class="login-header">
+        <h2 style="font-size:18px;">Portal Sign In / पोर्टल लॉगिन</h2>
+        <p style="font-size:12px; color:#cbd5e1; margin-top:4px;">
+          Sign in with your assigned credentials. Session stays active across page refreshes until Sign Out.<br/>
+          अपनी आईडी और पासवर्ड से लॉगिन करें। लॉग आउट करने तक आपका सत्र सुरक्षित रहेगा।
+        </p>
+      </div>
+      <div class="login-body">
+        <div class="form-group">
+          <label>User ID / Email <span class="hi">यूज़र आईडी / ईमेल</span></label>
+          <input type="text" id="loginUserId" class="form-control" placeholder="e.g. driver.dbs@hpcl.in / ms.rudrapur@hpcl.in / admin@hpcl.in" />
+        </div>
+        <div class="form-group">
+          <label>Password <span class="hi">पासवर्ड</span></label>
+          <input type="password" id="loginPassword" class="form-control" placeholder="Enter password / पासवर्ड दर्ज करें" />
+        </div>
+        <button class="btn btn-primary" style="width:100%; margin-bottom:14px;" onclick="attemptLogin()">
+          Sign In / लॉगिन करें
+        </button>
+
+        <div style="border-top:1px solid var(--border); padding-top:12px;">
+          <div style="font-size:11.5px; font-weight:700; color:var(--text-muted); margin-bottom:8px;">
+            Quick Demo Sign-In (डेमो लॉगिन के लिए क्लिक करें):
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            <button class="btn btn-outline btn-sm" onclick="quickLogin('admin@hpcl.in', 'admin123')">Admin (Full Access / एडमिन)</button>
+            <button class="btn btn-outline btn-sm" onclick="quickLogin('ms.rudrapur@hpcl.in', 'ms123')">MS Filling Operator (मदर स्टेशन)</button>
+            <button class="btn btn-outline btn-sm" onclick="quickLogin('driver.dbs@hpcl.in', 'dbs123')">Driver (Pages 4 & 5: Unloading + Arrival)</button>
+          </div>
+        </div>
+        <p id="loginErrorMsg" style="color:var(--danger); font-size:12px; font-weight:700; margin-top:10px;"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= AUTHENTICATED WORKSPACE ================= -->
+  <main id="workspaceMain" class="main-wrap hidden">
+
+    <!-- ROLE-SPECIFIC SUB-NAV -->
+    <div class="sub-nav">
+      <div class="nav-tabs" id="roleNavTabs"></div>
+      <div class="status-badges">
+        <span class="badge-chip sync-ok" id="cloudSyncBadge" onclick="retryCloudSync()" style="cursor:pointer;" title="Click to sync now">
+          ☁ Sync: Local Ready (0 Pending)
+        </span>
+        <span class="badge-chip" id="gpsStatusChip">GPS: Detecting...</span>
+        <button class="btn btn-outline btn-sm" onclick="refreshGpsLocation(true)">📍 Refresh GPS</button>
+      </div>
+    </div>
+
+    <!-- =========================================================================
+         PAGE 5: VEHICLE ARRIVAL & ODOMETER CAPTURE (SHOWN TO DRIVER & ADMIN)
+         ========================================================================= -->
+    <div id="pageVehicleArrival" class="section-card hidden">
+      <div class="section-banner">
+        <span>5. Vehicle Arrival & Odometer Capture (In-Time) / वाहन आगमन एवं ओडोमीटर रीडिंग दर्ज करें</span>
+        <span class="banner-pill" id="arrivedCountBadge">0 Arrived Today / आज पहुँचे</span>
+      </div>
+      <div class="section-body">
+        <div class="arrival-card">
+          <h3 style="color:#14532d; margin-bottom:10px; font-size:15.5px;">
+            Record Vehicle Arrival at Station (MS / DBS / DCU) — Captures Station In-Time & Arrival Odometer (KM)
+            <span style="display:block; font-size:12.5px; color:#166534;">स्टेशन (MS / DBS / DCU) पर पहुँचने पर आगमन समय (In-Time) व ओडोमीटर (KM) दर्ज करें</span>
+          </h3>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Auto-Detected Station (via GPS) <span class="hi">स्वतः चयनित स्टेशन (जीपीएस द्वारा)</span></label>
+              <input type="text" id="arrAutoStationField" class="form-control" readonly />
+            </div>
+            <div class="form-group">
+              <label>Arrival Station Type <span class="hi">आगमन स्टेशन का प्रकार चुनें</span></label>
+              <select id="arrStationTypeSelect" class="form-control" onchange="toggleArrivalTripOrVehicle()">
+                <option value="DBS_DCU">DBS / DCU Unloading Arrival (डीबीएस / डीसीयू अनलोडिंग हेतु आगमन)</option>
+                <option value="MS">Mother Station Filling Arrival (मदर स्टेशन फिलिंग हेतु आगमन)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group" id="arrDbsTripGroup">
+              <label>Select In-Transit Cascade Trip * <span class="hi">इन-ट्रांजिट कैस्केड ट्रिप चुनें *</span></label>
+              <select id="arrDbsTripSelect" class="form-control"></select>
+            </div>
+            <div class="form-group hidden" id="arrMsVehicleGroup">
+              <label>Select Arriving Cascade Vehicle * <span class="hi">मदर स्टेशन पर पहुँचने वाला वाहन चुनें *</span></label>
+              <select id="arrMsVehicleSelect" class="form-control"></select>
+            </div>
+            <div class="form-group">
+              <label>Arrival Odometer Reading (KM) * <span class="hi">आगमन ओडोमीटर रीडिंग (KM में) *</span></label>
+              <input type="number" step="0.1" id="arrOdometerKmInput" class="form-control" placeholder="e.g. 84578.5" />
+            </div>
+          </div>
+
+          <button class="btn btn-success" style="width:100%; font-size:14px;" onclick="submitVehicleArrival()">
+            📍 Arrived / Reached Station (Record In-Time & Odometer) / स्टेशन पहुँच गए (आगमन समय व KM दर्ज करें)
+          </button>
+        </div>
+
+        <h4 style="color:var(--hp-navy); margin-bottom:10px; font-size:14px;">
+          Recent Station Arrivals / हाल के स्टेशन आगमन रिकॉर्ड
+        </h4>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Arrival In-Time / आगमन समय</th>
+                <th>Station / स्टेशन</th>
+                <th>Vehicle / वाहन</th>
+                <th>Trip / ट्रिप</th>
+                <th>Arrival Odometer (KM)</th>
+                <th>Current Stage / स्थिति</th>
+              </tr>
+            </thead>
+            <tbody id="recentArrivalsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================================
+         PAGE 4: DBS / DCU UNLOADING (MULTI-DROP CONTINUATION + CHALLAN PHOTO)
+         ========================================================================= -->
+    <div id="pageDbsUnloading" class="section-card hidden">
+      <div class="section-banner">
+        <span>4. DBS / DCU Cascade Unloading (Phase 1: Initial | Phase 2: Final + Challan Photo) / डीबीएस / डीसीयू अनलोडिंग</span>
+        <span class="banner-pill" id="dbsDraftBadge">0 Active / चालू</span>
+      </div>
+      <div class="section-body">
+        <div class="grid-2">
+          <!-- PHASE 1: START UNLOADING -->
+          <div style="border:1px solid var(--border); border-radius:10px; padding:16px; background:#f8fafc;">
+            <h3 style="color:var(--hp-navy); margin-bottom:12px; font-size:15px;">
+              Phase 1: Start Unloading (Captures Unloading Start Time)
+              <span style="display:block; font-size:12.5px; color:#475569;">चरण 1: अनलोडिंग शुरू करें (अनलोडिंग प्रारंभ समय, दबाव व एमएफएम रीडिंग)</span>
+            </h3>
+            <div class="form-group">
+              <label>Select Arrived Cascade at DBS / DCU * <span class="hi">स्टेशन पर पहुँचा कैस्केड चुनें (पेज 5 में दर्ज) *</span></label>
+              <select id="dbsPhase1ArrivedSelect" class="form-control" onchange="updateDbsPhase1Preview()"></select>
+            </div>
+            <div id="dbsPhase1InfoBox" style="font-size:12px; color:#334155; margin-bottom:12px; padding:8px; background:#e2e8f0; border-radius:6px;">
+              Record arrival on Page 5 ("Vehicle Arrival") first, then select the arrived cascade here.
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label>Initial Pressure (Bar) * <span class="hi">प्रारंभिक दबाव (Bar में) *</span></label>
+                <input type="number" step="0.1" id="dbsInitPressure" class="form-control" placeholder="e.g. 235.0" />
+              </div>
+              <div class="form-group">
+                <label>Initial MFM Reading (Kg) * <span class="hi">प्रारंभिक एमएफएम रीडिंग (Kg में) *</span></label>
+                <input type="number" step="0.01" id="dbsInitMfm" class="form-control" placeholder="e.g. 5100.00" />
+              </div>
+            </div>
+            <button class="btn btn-red" style="width:100%;" onclick="submitDbsPhase1()">
+              ▶ Submit Phase 1 (Record Start Time) / चरण 1 जमा करें (प्रारंभ समय दर्ज)
+            </button>
+          </div>
+
+          <!-- PHASE 2: END UNLOADING + CHALLAN PHOTO + RETAKE -->
+          <div style="border:1px solid var(--border); border-radius:10px; padding:16px; background:#fff;">
+            <h3 style="color:var(--hp-navy); margin-bottom:12px; font-size:15px;">
+              Phase 2: End Unloading & Challan Photo (Captures Unloading End Time)
+              <span style="display:block; font-size:12.5px; color:#475569;">चरण 2: अनलोडिंग समाप्त करें (समाप्ति समय, अंतिम रीडिंग व चालान फोटो)</span>
+            </h3>
+            <div class="form-group">
+              <label>Select Unloading In-Progress Record * <span class="hi">चालू अनलोडिंग रिकॉर्ड चुनें *</span></label>
+              <select id="dbsPhase2Select" class="form-control" onchange="updateDbsPhase2Preview()"></select>
+            </div>
+            <div id="dbsPhase2InfoBox" style="font-size:12px; color:#334155; margin-bottom:12px; padding:8px; background:#f1f5f9; border-radius:6px;">
+              Select an in-progress unloading record above. / ऊपर से चालू अनलोडिंग रिकॉर्ड चुनें।
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label>Final Pressure (Bar) * <span class="hi">अंतिम दबाव (Bar में) *</span></label>
+                <input type="number" step="0.1" id="dbsFinalPressure" class="form-control" placeholder="e.g. 42.0" />
+              </div>
+              <div class="form-group">
+                <label>Final MFM Reading (Kg) * <span class="hi">अंतिम एमएफएम रीडिंग (Kg में) *</span></label>
+                <input type="number" step="0.01" id="dbsFinalMfm" class="form-control" placeholder="e.g. 5380.00" oninput="updateDbsPhase2Preview()" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Live Challan Photo (End of Unloading — Outside Hazardous Area) * <span class="hi">अनलोडिंग समाप्ति पर चालान की लाइव फोटो लें *</span></label>
+              <div class="photo-box">
+                <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-primary btn-sm" onclick="openLiveCamera('dbsChallanCamVideo', 'dbsChallanPhotoPreview', 'dbsChallanPhoto')">
+                    📷 Open Camera / कैमरा खोलें
+                  </button>
+                  <button type="button" class="btn btn-success btn-sm" onclick="snapLiveCamera('dbsChallanCamVideo', 'dbsChallanPhotoPreview', 'dbsChallanPhoto')">
+                    ● Capture Photo / फोटो खींचें
+                  </button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="clearCapturedPhoto('dbsChallanPhotoPreview', 'dbsChallanPhoto')">
+                    ↺ Retake / Clear
+                  </button>
+                </div>
+                <video id="dbsChallanCamVideo" class="live-cam-video" autoplay playsinline></video>
+                <img id="dbsChallanPhotoPreview" class="photo-preview" alt="Unloading Challan Photo" />
+              </div>
+            </div>
+            <button class="btn btn-success" style="width:100%;" onclick="submitDbsPhase2()">
+              ✔ Submit Phase 2 (Record End Time & Challan) / चरण 2 जमा करें (अनलोडिंग पूर्ण)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================================
+         PAGE 3: MOTHER STATION (MS) FILLING + OVERRIDABLE PRIORITY DISPATCH
+         ========================================================================= -->
+    <div id="pageMsFilling" class="section-card hidden">
+      <div class="section-banner">
+        <span>3. Mother Station (MS) Cascade Filling & Overridable Priority Dispatch / मदर स्टेशन फिलिंग एवं डिस्पैच</span>
+        <span class="banner-pill" id="msDraftBadge">0 Active / चालू</span>
+      </div>
+      <div class="section-body">
+
+        <!-- PRIORITY DBS / DCU DISPATCH RECOMMENDATION BANNER -->
+        <div class="priority-card" id="msPriorityBanner">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div>
+              <span id="prioBadgeTag" style="background:#facc15; color:#000; font-size:11px; font-weight:800; padding:2px 8px; border-radius:4px;">
+                ADVISORY DISPATCH RECOMMENDATION (NON-MANDATORY)
+              </span>
+              <h3 id="prioTopStationName" style="font-size:18px; margin-top:5px;">Calculating Priority DBS / DCU...</h3>
+            </div>
+            <div style="text-align:right; font-size:12px;">
+              <div>Origin MS: <strong id="prioOriginMsName">-</strong></div>
+              <div>Max Clubbing Radius: <strong id="prioClubRadiusLbl">20 KM</strong> | Split: <strong id="prioBifurcationInfo">90% / 10%</strong></div>
+            </div>
+          </div>
+          <div class="priority-grid" id="prioMetricsGrid"></div>
+          <div id="prioClubbedContainer"></div>
+          <div style="margin-top:10px; font-size:11.5px; color:#cbd5e1;" id="prioRunnerUpList"></div>
+        </div>
+
+        <div class="grid-2">
+          <!-- PHASE 1: START FILLING + OPERATOR DISPATCH OVERRIDE -->
+          <div style="border:1px solid var(--border); border-radius:10px; padding:16px; background:#f8fafc;">
+            <h3 style="color:var(--hp-navy); margin-bottom:12px; font-size:15px;">
+              Phase 1: Start Filling & Dispatch Plan (Overridable)
+              <span style="display:block; font-size:12.5px; color:#475569;">चरण 1: फिलिंग शुरू करें व डिस्पैच स्टेशन चुनें (बदलाव संभव)</span>
+            </h3>
+            <div class="form-group">
+              <label>Select Arrived Vehicle at MS * <span class="hi">मदर स्टेशन पर पहुँचा वाहन चुनें *</span></label>
+              <select id="msPhase1ArrivedSelect" class="form-control" onchange="updateMsPhase1Preview()"></select>
+            </div>
+            <div id="msPhase1InfoBox" style="font-size:12px; color:#334155; margin-bottom:12px; padding:8px; background:#e2e8f0; border-radius:6px;">
+              Select an arrived vehicle record above (logged via Page 5).
+            </div>
+
+            <!-- OPERATOR OVERRIDE CONTROLS -->
+            <div class="override-box">
+              <div style="font-size:12px; font-weight:800; color:#9a3412; margin-bottom:8px;">
+                Dispatch Assignment / डिस्पैच योजना (Recommendation is Optional — Deviations Logged Automatically)
+              </div>
+              <div class="grid-2" style="gap:10px; margin-bottom:8px;">
+                <div class="form-group" style="margin-bottom:0;">
+                  <label>Dispatch Mode <span class="hi">डिस्पैच प्रकार</span></label>
+                  <select id="msDispatchModeSelect" class="form-control" onchange="toggleSecondStationOverride()">
+                    <option value="AUTO_RECOMMENDED">Follow System Recommendation (सिफारिश के अनुसार)</option>
+                    <option value="SINGLE_STATION">Single Station Only (केवल एक स्टेशन)</option>
+                    <option value="CLUBBED_TWO">Clubbed 2 Stations ≤ 20 KM (दो स्टेशन ≤ 20 KM)</option>
+                  </select>
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                  <label>1st / Primary Station <span class="hi">पहला / मुख्य स्टेशन</span></label>
+                  <select id="msPrimaryStationOverride" class="form-control"></select>
+                </div>
+              </div>
+              <div id="msSecondStationOverrideWrap" class="grid-2 hidden" style="gap:10px; margin-bottom:8px;">
+                <div class="form-group" style="margin-bottom:0;">
+                  <label>2nd Clubbed Station (Within 20 KM) <span class="hi">दूसरा स्टेशन (20 KM के भीतर)</span></label>
+                  <select id="msSecondStationOverride" class="form-control"></select>
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                  <label>Tentative 1st Drop Qty (Kg) <span class="hi">पहली जगह अनुमानित मात्रा (Kg)</span></label>
+                  <input type="number" step="10" id="msTentativeQtyOverride" class="form-control" value="300" />
+                </div>
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label>Deviation / Override Remark <span class="hi">सिफारिश से अलग होने का कारण (यदि लागू हो)</span></label>
+                <input type="text" id="msDeviationReasonInput" class="form-control" placeholder="e.g. Single drop requested by DBS" />
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="form-group">
+                <label>Initial Pressure (Bar) * <span class="hi">प्रारंभिक दबाव (Bar में) *</span></label>
+                <input type="number" step="0.1" id="msInitPressure" class="form-control" placeholder="e.g. 35.0" />
+              </div>
+              <div class="form-group">
+                <label>Initial MFM Reading (Kg) * <span class="hi">प्रारंभिक एमएफएम रीडिंग (Kg में) *</span></label>
+                <input type="number" step="0.01" id="msInitMfm" class="form-control" placeholder="e.g. 12450.50" />
+              </div>
+            </div>
+            <button class="btn btn-red" style="width:100%;" onclick="submitMsPhase1()">
+              ▶ Submit Phase 1 (Record Start Time) / चरण 1 जमा करें (प्रारंभ समय दर्ज)
+            </button>
+          </div>
+
+          <!-- PHASE 2: END FILLING + CHALLAN PHOTO + RETAKE -->
+          <div style="border:1px solid var(--border); border-radius:10px; padding:16px; background:#fff;">
+            <h3 style="color:var(--hp-navy); margin-bottom:12px; font-size:15px;">
+              Phase 2: End Filling & Challan Photo (Captures Filling End Time)
+              <span style="display:block; font-size:12.5px; color:#475569;">चरण 2: फिलिंग समाप्त करें (समाप्ति समय, अंतिम रीडिंग व चालान फोटो)</span>
+            </h3>
+            <div class="form-group">
+              <label>Select Filling In-Progress Vehicle * <span class="hi">चालू फिलिंग वाला वाहन चुनें *</span></label>
+              <select id="msPhase2Select" class="form-control" onchange="updateMsPhase2Preview()"></select>
+            </div>
+            <div id="msPhase2InfoBox" style="font-size:12px; color:#334155; margin-bottom:12px; padding:8px; background:#f1f5f9; border-radius:6px;">
+              Select an in-progress filling vehicle above. / ऊपर से चालू फिलिंग वाहन चुनें।
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label>Final Pressure (Bar) * <span class="hi">अंतिम दबाव (Bar में) *</span></label>
+                <input type="number" step="0.1" id="msFinalPressure" class="form-control" placeholder="e.g. 240.0" />
+              </div>
+              <div class="form-group">
+                <label>Final MFM Reading (Kg) * <span class="hi">अंतिम एमएफएम रीडिंग (Kg में) *</span></label>
+                <input type="number" step="0.01" id="msFinalMfm" class="form-control" placeholder="e.g. 12930.50" oninput="updateMsPhase2Preview()" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Live Challan Photo (End of Filling — Outside Hazardous Area) * <span class="hi">फिलिंग समाप्ति पर चालान की लाइव फोटो लें *</span></label>
+              <div class="photo-box">
+                <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-primary btn-sm" onclick="openLiveCamera('msChallanCamVideo', 'msChallanPhotoPreview', 'msChallanPhoto')">
+                    📷 Open Camera / कैमरा खोलें
+                  </button>
+                  <button type="button" class="btn btn-success btn-sm" onclick="snapLiveCamera('msChallanCamVideo', 'msChallanPhotoPreview', 'msChallanPhoto')">
+                    ● Capture Photo / फोटो खींचें
+                  </button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="clearCapturedPhoto('msChallanPhotoPreview', 'msChallanPhoto')">
+                    ↺ Retake / Clear
+                  </button>
+                </div>
+                <video id="msChallanCamVideo" class="live-cam-video" autoplay playsinline></video>
+                <img id="msChallanPhotoPreview" class="photo-preview" alt="Filling Challan Photo" />
+              </div>
+            </div>
+            <button class="btn btn-success" style="width:100%;" onclick="submitMsPhase2()">
+              ✔ Submit Phase 2 (Record End Time & Dispatch) / चरण 2 जमा करें (समाप्ति समय दर्ज)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================================
+         PAGE 1: DEDICATED FLEET / CASCADE RECONCILIATION, VARIANCE & VERIFICATION
+         ========================================================================= -->
+    <div id="pageAdminVerify" class="section-card hidden">
+      <div class="section-banner">
+        <span>1. Fleet Status Dashboard, Loading/Unloading Reconciliation & Challan Verification</span>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button class="btn btn-outline btn-sm" onclick="loadDemoScenario()">+ Load Demo Fleet Data</button>
+          <span class="banner-pill" id="adminPendingBadge">0 Pending Approval</span>
+        </div>
+      </div>
+      <div class="section-body">
+
+        <!-- A. TOTAL SUMMARY OF LOADING & UNLOADING (% POTENTIAL DEMAND DISPATCHED & UNLOADED) -->
+        <h3 style="color:var(--hp-navy); margin-bottom:10px; font-size:15px;">
+          A. Daily Loading & Unloading Summary (vs. Effective Potential Demand)
+        </h3>
+        <div class="grid-4" style="margin-bottom:20px;">
+          <div class="kpi-card">
+            <div class="kpi-title">Total MS Dispatched (Loading)</div>
+            <div class="kpi-num" id="kpiTotalLoadedKg">0 Kg</div>
+            <div class="kpi-sub" id="kpiLoadedVehiclesSub">0 Vehicles Dispatched</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-title">Total DBS/DCU Unloaded</div>
+            <div class="kpi-num" id="kpiTotalUnloadedKg">0 Kg</div>
+            <div class="kpi-sub" id="kpiUnloadedVehiclesSub">0 Vehicles Unloaded</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-title">% Potential Demand Dispatched</div>
+            <div class="kpi-num" id="kpiPctDispatched" style="color:var(--hp-blue);">0%</div>
+            <div class="kpi-sub" id="kpiDemandBasisSub">Against 0 Kg Effective Demand</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-title">% Potential Demand Unloaded</div>
+            <div class="kpi-num" id="kpiPctUnloaded" style="color:var(--success);">0%</div>
+            <div class="kpi-sub" id="kpiTransitVarianceSub">In-Transit / Variance: 0 Kg</div>
+          </div>
+        </div>
+
+        <!-- B. CLICKABLE 6-STAGE LIVE VEHICLE STATUS BOARD -->
+        <h3 style="color:var(--hp-navy); margin-bottom:10px; font-size:15px;">
+          B. Live Cascade Vehicle Status (Click Any Stage Card to View Vehicle Number – MS – DBS/DCU Details)
+        </h3>
+        <div class="grid-6" id="fleetStatusGrid"></div>
+
+        <!-- DRILL-DOWN PANEL WHEN CLICKING ANY VEHICLE STATUS CARD -->
+        <div id="fleetDrilldownPanel" class="drilldown-panel hidden">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h4 id="drilldownTitle" style="color:var(--hp-navy); font-size:14.5px;">Stage Details</h4>
+            <button class="btn btn-outline btn-sm" onclick="document.getElementById('fleetDrilldownPanel').classList.add('hidden')">✕ Close</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Vehicle Number – MS – DBS/DCU Route</th>
+                  <th>Trip Label</th>
+                  <th>Current Stage</th>
+                  <th>Filled Qty (Kg)</th>
+                  <th>Unloaded Qty (Kg)</th>
+                  <th>Remaining Balance (Kg)</th>
+                  <th>Last Event Timestamp</th>
+                </tr>
+              </thead>
+              <tbody id="drilldownTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- C. TRIP-BY-TRIP MASS RECONCILIATION & VARIANCE TABLE -->
+        <h3 style="color:var(--hp-navy); margin:18px 0 10px; font-size:15px;">
+          C. Cascade Trip Mass Balance & Variance Reconciliation Table
+        </h3>
+        <div class="table-wrap" style="margin-bottom:22px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Op. Date</th>
+                <th>Trip Label</th>
+                <th>Vehicle – MS – DBS/DCU Route</th>
+                <th>MS Filled (Kg)</th>
+                <th>DBS/DCU Unloaded (Kg)</th>
+                <th>Remaining / Variance (Kg)</th>
+                <th>Recommendation Audit</th>
+                <th>Trip Status</th>
+              </tr>
+            </thead>
+            <tbody id="tripReconTableBody"></tbody>
+          </table>
+        </div>
+
+        <!-- D. PENDING CHALLAN & DEVIATION APPROVAL QUEUE -->
+        <h3 style="color:var(--hp-navy); margin-bottom:10px; font-size:15px;">
+          D. Pending Challan & Deviation Approval Queue
+        </h3>
+        <div id="adminVerifyList"></div>
+      </div>
+    </div>
+
+    <!-- =========================================================================
+         PAGE 2: ADMIN MASTER DATA & CLOUD SYNC SETUP
+         ========================================================================= -->
+    <div id="pageAdminMaster" class="section-card hidden">
+      <div class="section-banner">
+        <span>2. Admin Master Data, Cloud Sync Setup & Credentials</span>
+        <button class="btn btn-success btn-sm" onclick="exportMasterAndLogsExcel()">⬇ Export Logs, Deviations & Master (.xlsx)</button>
+      </div>
+      <div class="section-body">
+
+        <!-- CLOUD SYNC CONFIGURATION (GOOGLE APPS SCRIPT WEBHOOK + OFFLINE QUEUE) -->
+        <div class="common-master-box" style="background:#f0fdf4; border-color:#86efac; border-left-color:var(--success);">
+          <h3 style="color:#14532d; margin-bottom:8px; font-size:15px;">
+            Cloud Sync Setup (Google Sheets Apps Script Web App — Free Multi-Device Sync)
+          </h3>
+          <p style="font-size:12px; color:#166534; margin-bottom:10px;">
+            Paste your deployed Google Apps Script Web App URL below to sync arrivals, fillings, unloadings, and master data across all mobile phones and Admin PCs automatically with offline retry queuing.
+          </p>
+          <div class="grid-3" style="align-items:end;">
+            <div class="form-group" style="margin-bottom:0; grid-column: span 2;">
+              <label>Google Apps Script Web App URL (optional for live cloud sync)</label>
+              <input type="url" id="cloudWebhookUrlInput" class="form-control" placeholder="https://script.google.com/macros/s/AKfycb.../exec" />
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-success btn-sm" style="flex:1;" onclick="saveCloudWebhookUrl()">Save URL</button>
+              <button class="btn btn-outline btn-sm" onclick="pullFromCloudSheet(false)">⬇ Pull Data</button>
+              <button class="btn btn-primary btn-sm" onclick="copyShareableCloudLink()">🔗 Copy Mobile Link</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- A. ADMIN COMMON MASTER DATA -->
+        <div class="common-master-box">
+          <h3 style="color:var(--hp-navy); margin-bottom:10px; font-size:15px;">
+            A. Common Master Parameters (Day/Night Split, Halt & Urgent Windows, Tentative Qty & Max 20 KM Club Radius)
+          </h3>
+          <div class="grid-3">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Daytime Demand Share (06:00–22:00) %</label>
+              <input type="number" step="1" min="0" max="100" id="cmDayPctInput" class="form-control" oninput="syncNightPct()" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Nighttime Demand Share (22:00–06:00) %</label>
+              <input type="number" step="1" id="cmNightPctInput" class="form-control" readonly />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Halt Threshold for Partial Unload (Hrs)</label>
+              <input type="number" step="0.5" id="cmHaltThresholdHrsInput" class="form-control" />
+            </div>
+          </div>
+          <div class="grid-4" style="margin-top:10px; align-items:end;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Nearby Station Urgent Window (Hrs)</label>
+              <input type="number" step="0.5" id="cmUrgentWindowHrsInput" class="form-control" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Tentative Partial Unload Qty / Station (Kg)</label>
+              <input type="number" step="10" id="cmTentativeQtyInput" class="form-control" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Max Distance Between Clubbed Stations (KM)</label>
+              <input type="number" step="0.5" max="20" id="cmClubRadiusKmInput" class="form-control" />
+            </div>
+            <div>
+              <button class="btn btn-primary" style="width:100%;" onclick="saveCommonMaster()">
+                Save Common Master Parameters
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- B. MASTER STATIONS -->
+        <div style="border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:20px;">
+          <h3 style="color:var(--hp-navy); margin-bottom:12px; font-size:15px;">
+            B. Master Stations (MS / DBS / DCU) — Operational Status, Non-Operational Hours, Demand & Coordinates
+          </h3>
+          <div class="grid-4">
+            <div class="form-group">
+              <label>Station Name</label>
+              <input type="text" id="stNameInput" class="form-control" placeholder="e.g. Haldwani DBS-1" />
+            </div>
+            <div class="form-group">
+              <label>Type</label>
+              <select id="stTypeInput" class="form-control">
+                <option value="MS">MS (Mother Station)</option>
+                <option value="DBS">DBS</option>
+                <option value="DCU">DCU</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Operational Status</label>
+              <select id="stOpStatusInput" class="form-control" onchange="toggleNonOpHoursField()">
+                <option value="Operational">Operational</option>
+                <option value="Non-Operational">Non-Operational</option>
+              </select>
+            </div>
+            <div class="form-group" id="stNonOpHrsGroup">
+              <label>Tentative Non-Operational Hours</label>
+              <input type="number" step="0.5" min="0" id="stNonOpHrsInput" class="form-control" value="0" placeholder="e.g. 3 or 5.5" />
+            </div>
+          </div>
+          <div class="grid-4">
+            <div class="form-group">
+              <label>Potential Demand (Kg / Day)</label>
+              <input type="number" step="10" id="stDemandInput" class="form-control" placeholder="e.g. 2500" />
+            </div>
+            <div class="form-group">
+              <label>Operational From (24h HH:MM)</label>
+              <input type="time" id="stFromTimeInput" class="form-control" value="06:00" />
+            </div>
+            <div class="form-group">
+              <label>Operational To (24h HH:MM)</label>
+              <input type="time" id="stToTimeInput" class="form-control" value="06:00" />
+            </div>
+            <div class="form-group">
+              <label>Latitude & Longitude</label>
+              <div style="display:flex; gap:6px;">
+                <input type="number" step="0.000001" id="stLatInput" class="form-control" placeholder="Lat" />
+                <input type="number" step="0.000001" id="stLngInput" class="form-control" placeholder="Lng" />
+              </div>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" id="btnSaveStation" onclick="saveMasterStation()">+ Add Station</button>
+            <button class="btn btn-outline btn-sm" onclick="cancelEditStation()">Cancel Edit</button>
+            <button class="btn btn-outline btn-sm" onclick="fillCurrentGpsToStationInputs()">📍 Fill Current Device Lat/Long</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Station Name</th>
+                  <th>Type</th>
+                  <th>Status</th>
+                  <th>Non-Op Hrs</th>
+                  <th>Base Demand</th>
+                  <th>Effective Demand</th>
+                  <th>Op. Hours</th>
+                  <th>Lat / Lng</th>
+                  <th>Edit / Delete</th>
+                </tr>
+              </thead>
+              <tbody id="masterStationsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- C. MASTER VEHICLES -->
+        <div style="border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:20px;">
+          <h3 style="color:var(--hp-navy); margin-bottom:12px; font-size:15px;">
+            C. Master Vehicles (LCV / HCV Cascades)
+          </h3>
+          <div class="grid-3">
+            <div class="form-group">
+              <label>Vehicle Number</label>
+              <input type="text" id="vehNumInput" class="form-control" placeholder="e.g. UK04CC0755" />
+            </div>
+            <div class="form-group">
+              <label>Category</label>
+              <select id="vehCatInput" class="form-control">
+                <option value="LCV">LCV Cascade</option>
+                <option value="HCV">HCV Cascade</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Active Status</label>
+              <select id="vehActiveInput" class="form-control">
+                <option value="true">Active</option>
+                <option value="false">Inactive</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; margin-bottom:12px;">
+            <button class="btn btn-primary btn-sm" id="btnSaveVehicle" onclick="saveMasterVehicle()">+ Add Vehicle</button>
+            <button class="btn btn-outline btn-sm" onclick="cancelEditVehicle()">Cancel Edit</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Vehicle Number</th>
+                  <th>Category</th>
+                  <th>Status</th>
+                  <th>Edit / Delete</th>
+                </tr>
+              </thead>
+              <tbody id="masterVehiclesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- D. USER CREDENTIALS (WITH PASSWORD MASKING & SHOW/HIDE TOGGLE) -->
+        <div style="border:1px solid var(--border); border-radius:10px; padding:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+            <h3 style="color:var(--hp-navy); font-size:15px;">
+              D. User Credentials & Assigned Page Access (Create, Edit & Delete)
+            </h3>
+            <button class="btn btn-outline btn-sm" onclick="togglePasswordVisibility()">
+              👁 Show / Hide Passwords
+            </button>
+          </div>
+          <div class="grid-4">
+            <div class="form-group">
+              <label>User Name</label>
+              <input type="text" id="credNameInput" class="form-control" placeholder="e.g. Rajesh Kumar" />
+            </div>
+            <div class="form-group">
+              <label>User ID / Email</label>
+              <input type="text" id="credIdInput" class="form-control" placeholder="e.g. driver.dbs2@hpcl.in" />
+            </div>
+            <div class="form-group">
+              <label>Password</label>
+              <input type="text" id="credPassInput" class="form-control" placeholder="e.g. pass123" />
+            </div>
+            <div class="form-group">
+              <label>Assigned Page / Role</label>
+              <select id="credRoleInput" class="form-control">
+                <option value="DRIVER">Driver (Shows Page 4: Unloading & Page 5: Arrival)</option>
+                <option value="MS_OPERATOR">MS Filling Operator (Shows Page 3: MS Filling Only)</option>
+                <option value="DBS_OPERATOR">DBS / DCU Operator (Shows Page 4: Unloading Only)</option>
+                <option value="ADMIN">Admin (Full Access to Pages 1 to 5)</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; margin-bottom:12px;">
+            <button class="btn btn-primary btn-sm" id="btnSaveCred" onclick="saveCredential()">+ Add Credential</button>
+            <button class="btn btn-outline btn-sm" onclick="cancelEditCred()">Cancel Edit</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>User ID / Email</th>
+                  <th>Password</th>
+                  <th>Assigned Page Role</th>
+                  <th>Edit / Delete</th>
+                </tr>
+              </thead>
+              <tbody id="credentialsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div>HPCL — Nainital-Bijnor (NB) Geographical Area | नैनीताल-बिजनौर भौगोलिक क्षेत्र</div>
+    <div>Live Fleet Status, Reconciliation & Offline-Resilient Sync Portal</div>
+  </footer>
+
+  <script>
+    const DB_KEY = 'HPCL_NBGA_PORTAL_V14';
+    const SESSION_KEY = 'HPCL_NBGA_SESSION_V14';
+    let currentUser = null;
+    let currentGps = { lat: 29.2183, lng: 79.5130 };
+    let capturedPhotos = {};
+    let activeCameraStream = null;
+    let showPlainPasswords = false;
+    let selectedDrilldownStage = null;
+
+    let editStationIdx = null;
+    let editVehicleIdx = null;
+    let editCredIdx = null;
+
+    const initialData = {
+      cloudConfig: {
+        webhookUrl: '',
+        pendingQueueCount: 0,
+        lastSyncTime: null
+      },
+      commonMaster: {
+        dayDemandPct: 90,
+        nightDemandPct: 10,
+        haltThresholdHrs: 6,
+        urgentWindowHrs: 3,
+        tentativePartialQtyKg: 300,
+        clubRadiusKm: 20
+      },
+      stations: [
+        { name: 'Rudrapur Mother Station', type: 'MS', opStatus: 'Operational', nonOpHrs: 0, demandKg: 0, opFrom: '06:00', opTo: '06:00', lat: 28.984500, lng: 79.404100 },
+        { name: 'Bijnor Mother Station', type: 'MS', opStatus: 'Operational', nonOpHrs: 0, demandKg: 0, opFrom: '06:00', opTo: '06:00', lat: 29.372400, lng: 78.135800 },
+        { name: 'Haldwani DBS-1', type: 'DBS', opStatus: 'Operational', nonOpHrs: 0, demandKg: 950, opFrom: '06:00', opTo: '06:00', lat: 29.218300, lng: 79.513000 },
+        { name: 'Kathgodam DBS-2', type: 'DBS', opStatus: 'Operational', nonOpHrs: 0, demandKg: 2400, opFrom: '06:00', opTo: '22:00', lat: 29.266900, lng: 79.548600 },
+        { name: 'Kamaluaganja DBS-3', type: 'DBS', opStatus: 'Operational', nonOpHrs: 0, demandKg: 1900, opFrom: '06:00', opTo: '22:00', lat: 29.224100, lng: 79.482000 },
+        { name: 'Najibabad DCU-1', type: 'DCU', opStatus: 'Non-Operational', nonOpHrs: 4.5, demandKg: 2800, opFrom: '06:00', opTo: '06:00', lat: 29.610900, lng: 78.342800 }
+      ],
+      vehicles: [
+        { number: 'UK04CC0755', category: 'LCV', active: true },
+        { number: 'UP25JT2726', category: 'LCV', active: true },
+        { number: 'HR38AD3678', category: 'HCV', active: true },
+        { number: 'HR38AC7453', category: 'HCV', active: true },
+        { number: 'HR38AC7698', category: 'HCV', active: true },
+        { number: 'UP25HT4963', category: 'LCV', active: true }
+      ],
+      credentials: [
+        { name: 'NB GA Admin', userId: 'admin@hpcl.in', password: 'admin123', role: 'ADMIN' },
+        { name: 'Rudrapur MS Operator', userId: 'ms.rudrapur@hpcl.in', password: 'ms123', role: 'MS_OPERATOR' },
+        { name: 'Cascade Driver', userId: 'driver.dbs@hpcl.in', password: 'dbs123', role: 'DRIVER' }
+      ],
+      fillingLogs: [],
+      unloadingLogs: []
+    };
+
+    let state = loadDb();
+
+    function loadDb() {
+      try {
+        const raw = localStorage.getItem(DB_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(initialData));
+        const parsed = JSON.parse(raw);
+        if (!parsed.commonMaster) parsed.commonMaster = JSON.parse(JSON.stringify(initialData.commonMaster));
+        if (!parsed.cloudConfig) parsed.cloudConfig = JSON.parse(JSON.stringify(initialData.cloudConfig));
+        return parsed;
+      } catch (e) {
+        return JSON.parse(JSON.stringify(initialData));
+      }
+    }
+
+    function saveDb(triggerCloudSync = true) {
+      localStorage.setItem(DB_KEY, JSON.stringify(state));
+      if (triggerCloudSync && state.cloudConfig && state.cloudConfig.webhookUrl) {
+        state.cloudConfig.pendingQueueCount = (state.cloudConfig.pendingQueueCount || 0) + 1;
+        localStorage.setItem(DB_KEY, JSON.stringify(state));
+        retryCloudSync(true);
+      }
+      renderAll();
+    }
+
+    /********************************************************************
+     * 1. CLOUD SYNC & OFFLINE QUEUE ENGINE (GOOGLE APPS SCRIPT BIDIRECTIONAL)
+     ********************************************************************/
+    const DEFAULT_GAS_WEBAPP_URL = ""; // Optional: paste your /exec URL here to hardcode it for all users
+
+    function initCloudUrlFromQueryOrDefault() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const apiParam = params.get('api');
+        if (apiParam && apiParam.startsWith('https://script.google.com/')) {
+          state.cloudConfig.webhookUrl = apiParam.trim();
+          localStorage.setItem(DB_KEY, JSON.stringify(state));
+        } else if (!state.cloudConfig.webhookUrl && DEFAULT_GAS_WEBAPP_URL) {
+          state.cloudConfig.webhookUrl = DEFAULT_GAS_WEBAPP_URL.trim();
+          localStorage.setItem(DB_KEY, JSON.stringify(state));
+        }
+      } catch (e) {}
+    }
+
+    function saveCloudWebhookUrl() {
+      const url = document.getElementById('cloudWebhookUrlInput').value.trim();
+      state.cloudConfig.webhookUrl = url;
+      localStorage.setItem(DB_KEY, JSON.stringify(state));
+      updateCloudSyncBadge();
+      if (url) {
+        retryCloudSync(false);
+      }
+    }
+
+    function copyShareableCloudLink() {
+      const url = state.cloudConfig && state.cloudConfig.webhookUrl;
+      if (!url) {
+        alert('Please paste and save your Google Apps Script Web App URL first.');
+        return;
+      }
+      const base = window.location.href.split('?')[0];
+      const shareUrl = `${base}?api=${encodeURIComponent(url)}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareUrl).then(() => {
+          alert('Shareable link copied! Any driver or operator opening this link will auto-connect to your Google Sheet.');
+        });
+      } else {
+        prompt('Copy this link for drivers & operators:', shareUrl);
+      }
+    }
+
+    async function retryCloudSync(silent = false) {
+      const url = state.cloudConfig && state.cloudConfig.webhookUrl;
+      if (!url) {
+        updateCloudSyncBadge();
+        if (!silent) alert('Configure your Google Apps Script Web App URL in Page 2 (Admin Master Data) to enable cloud sync.');
+        return;
+      }
+      if (!navigator.onLine) {
+        updateCloudSyncBadge();
+        return;
+      }
+      try {
+        // Use text/plain to avoid CORS preflight with Google Apps Script doPost(e)
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'SYNC_ALL',
+            timestamp: getSystemDateTimeIST().fullStamp,
+            commonMaster: state.commonMaster,
+            stations: state.stations,
+            vehicles: state.vehicles,
+            credentials: state.credentials,
+            fillingLogs: state.fillingLogs,
+            unloadingLogs: state.unloadingLogs
+          })
+        });
+        state.cloudConfig.pendingQueueCount = 0;
+        state.cloudConfig.lastSyncTime = getSystemDateTimeIST().sysTime;
+        localStorage.setItem(DB_KEY, JSON.stringify(state));
+        updateCloudSyncBadge();
+        if (!silent) alert('Synced all logs and master data to Google Sheets!');
+      } catch (err) {
+        updateCloudSyncBadge();
+      }
+    }
+
+    async function pullFromCloudSheet(silent = false) {
+      const url = state.cloudConfig && state.cloudConfig.webhookUrl;
+      if (!url) {
+        if (!silent) alert('Please save a Google Apps Script Web App URL first.');
+        return;
+      }
+      try {
+        const res = await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now());
+        const data = await res.json();
+        if (data && data.commonMaster) state.commonMaster = data.commonMaster;
+        if (data && Array.isArray(data.stations) && data.stations.length) state.stations = data.stations;
+        if (data && Array.isArray(data.vehicles) && data.vehicles.length) state.vehicles = data.vehicles;
+        if (data && Array.isArray(data.credentials) && data.credentials.length) state.credentials = data.credentials;
+        if (data && Array.isArray(data.fillingLogs)) state.fillingLogs = data.fillingLogs;
+        if (data && Array.isArray(data.unloadingLogs)) state.unloadingLogs = data.unloadingLogs;
+        state.cloudConfig.lastSyncTime = getSystemDateTimeIST().sysTime;
+        saveDb(false);
+        if (!silent) alert('Pulled latest records and master data from Google Sheets successfully.');
+      } catch (e) {
+        if (!silent) alert('Could not fetch JSON from Web App URL. Verify Apps Script is deployed with access set to "Anyone".');
+      }
+    }
+
+    function updateCloudSyncBadge() {
+      const badge = document.getElementById('cloudSyncBadge');
+      if (!badge) return;
+      const url = state.cloudConfig && state.cloudConfig.webhookUrl;
+      const pending = (state.cloudConfig && state.cloudConfig.pendingQueueCount) || 0;
+      if (!url) {
+        badge.className = 'badge-chip sync-ok';
+        badge.textContent = '☁ Sync: Local Storage Active';
+      } else if (!navigator.onLine || pending > 0) {
+        badge.className = 'badge-chip sync-pending';
+        badge.textContent = `☁ Pending Sync: ${pending} (Click to Retry)`;
+      } else {
+        badge.className = 'badge-chip sync-ok';
+        badge.textContent = `☁ Google Sheet Synced (${state.cloudConfig.lastSyncTime || 'OK'})`;
+      }
+    }
+
+    window.addEventListener('online', () => retryCloudSync(true));
+    window.addEventListener('offline', () => updateCloudSyncBadge());
+
+    /********************************************************************
+     * 2. SYSTEM DATE & IST TIMESTAMP
+     ********************************************************************/
+    function getSystemDateTimeIST() {
+      const now = new Date();
+      const utcMs = now.getTime() + (now.getTimezoneOffset() * 60000);
+      const ist = new Date(utcMs + (5.5 * 3600000));
+      const yyyy = ist.getFullYear();
+      const mm = String(ist.getMonth() + 1).padStart(2, '0');
+      const dd = String(ist.getDate()).padStart(2, '0');
+      const hh = String(ist.getHours()).padStart(2, '0');
+      const min = String(ist.getMinutes()).padStart(2, '0');
+      const ss = String(ist.getSeconds()).padStart(2, '0');
+
+      const opShift = new Date(ist.getTime() - (6 * 3600000));
+      const opDate = `${opShift.getFullYear()}-${String(opShift.getMonth() + 1).padStart(2, '0')}-${String(opShift.getDate()).padStart(2, '0')}`;
+
+      return {
+        sysDate: `${yyyy}-${mm}-${dd}`,
+        sysTime: `${hh}:${min}:${ss} IST`,
+        fullStamp: `${yyyy}-${mm}-${dd} ${hh}:${min}:${ss} IST`,
+        shortStamp: `${dd}/${mm} ${hh}:${min}`,
+        istMinutesOfDay: ist.getHours() * 60 + ist.getMinutes(),
+        opDate
+      };
+    }
+
+    setInterval(() => {
+      const dt = getSystemDateTimeIST();
+      document.getElementById('liveClock').textContent = dt.sysTime;
+      document.getElementById('sysDateDisplay').textContent = dt.sysDate;
+      document.getElementById('opDateDisplay').textContent = dt.opDate;
+    }, 1000);
+
+    /********************************************************************
+     * 3. GPS STATION DETECTION (HAVERSINE)
+     ********************************************************************/
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function findNearestStation(lat, lng, allowedTypes = null) {
+      const candidates = allowedTypes
+        ? state.stations.filter(s => allowedTypes.includes(s.type))
+        : state.stations;
+      if (!candidates.length) return { station: null, distMeters: 999999 };
+
+      let best = candidates[0];
+      let bestDistM = haversineMeters(lat, lng, Number(best.lat), Number(best.lng));
+      for (let i = 1; i < candidates.length; i++) {
+        const d = haversineMeters(lat, lng, Number(candidates[i].lat), Number(candidates[i].lng));
+        if (d < bestDistM) {
+          bestDistM = d;
+          best = candidates[i];
+        }
+      }
+      return { station: best, distMeters: Math.round(bestDistM) };
+    }
+
+    function refreshGpsLocation(showAlert = false) {
+      const chip = document.getElementById('gpsStatusChip');
+      chip.textContent = 'GPS: Fetching...';
+
+      const applyCoords = (lat, lng, isFallback) => {
+        currentGps.lat = lat;
+        currentGps.lng = lng;
+        const nearestAll = findNearestStation(lat, lng);
+        const name = nearestAll.station ? nearestAll.station.name : 'Unknown';
+        const distKm = (nearestAll.distMeters / 1000).toFixed(2);
+        chip.textContent = `GPS: ${name} (${distKm} km)`;
+        renderAll();
+        if (showAlert) {
+          alert(`GPS Updated (${lat.toFixed(5)}, ${lng.toFixed(5)}). Nearest Station: ${name} (${distKm} km)${isFallback ? ' [Default fallback]' : ''}.`);
+        }
+      };
+
+      if (!navigator.geolocation) {
+        applyCoords(29.2183, 79.5130, true);
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        pos => applyCoords(pos.coords.latitude, pos.coords.longitude, false),
+        () => applyCoords(29.2183, 79.5130, true),
+        { enableHighAccuracy: true, timeout: 6000 }
+      );
+    }
+
+    /********************************************************************
+     * 4. DEMAND ADJUSTMENT & CLUBBED PARTIAL UNLOADING PLAN (MAX 20 KM)
+     ********************************************************************/
+    function getStationScheduledOpHours(station) {
+      const [fh, fm] = (station.opFrom || '06:00').split(':').map(Number);
+      const [th, tm] = (station.opTo || '06:00').split(':').map(Number);
+      const startMin = fh * 60 + fm;
+      const endMin = th * 60 + tm;
+      if (startMin === endMin) return 24;
+      return endMin > startMin ? (endMin - startMin) / 60 : (1440 - startMin + endMin) / 60;
+    }
+
+    function getEffectiveAdjustedDemand(station) {
+      const baseDemand = Number(station.demandKg || 0);
+      if (baseDemand <= 0) return 0;
+
+      const schedHrs = getStationScheduledOpHours(station);
+      const nonOpHrs = (station.opStatus === 'Non-Operational') ? Math.max(0, Number(station.nonOpHrs || 0)) : 0;
+      const effectiveActiveHrs = Math.max(0, schedHrs - nonOpHrs);
+      if (schedHrs <= 0) return 0;
+
+      return Math.round(baseDemand * (effectiveActiveHrs / schedHrs));
+    }
+
+    function getCurrentHourlyConsumptionRate(station, effectiveDailyDemand) {
+      const dt = getSystemDateTimeIST();
+      const dayPct = Number(state.commonMaster.dayDemandPct || 90) / 100;
+      const nightPct = Number(state.commonMaster.nightDemandPct || 10) / 100;
+      const schedHrs = getStationScheduledOpHours(station);
+      const isDaytime = dt.istMinutesOfDay >= 360 && dt.istMinutesOfDay < 1320;
+
+      if (schedHrs >= 24) {
+        return isDaytime ? (effectiveDailyDemand * dayPct) / 16 : (effectiveDailyDemand * nightPct) / 8;
+      }
+      return schedHrs > 0 ? (effectiveDailyDemand / schedHrs) : 0;
+    }
+
+    function computeDispatchPlan(originMsStation) {
+      const dt = getSystemDateTimeIST();
+      const cm = state.commonMaster;
+      const haltThresholdHrs = Number(cm.haltThresholdHrs || 6);
+      const urgentWindowHrs = Number(cm.urgentWindowHrs || 3);
+      const tentativeQty = Number(cm.tentativePartialQtyKg || 300);
+      const maxClubRadiusKm = Math.min(20, Number(cm.clubRadiusKm || 20));
+      const avgSpeedKmph = 35;
+
+      const dbsStations = state.stations.filter(s => s.type === 'DBS' || s.type === 'DCU');
+
+      const evaluated = dbsStations.map(dbs => {
+        const baseDemand = Number(dbs.demandKg || 0);
+        const effDemand = getEffectiveAdjustedDemand(dbs);
+        const isNonOp = dbs.opStatus === 'Non-Operational';
+        const nonOpHrs = isNonOp ? Number(dbs.nonOpHrs || 0) : 0;
+
+        const unloadedToday = state.unloadingLogs
+          .filter(u => u.opDate === dt.opDate && u.station === dbs.name && u.unloadedQtyKg)
+          .reduce((sum, u) => sum + Number(u.unloadedQtyKg || 0), 0);
+
+        let activeAllocated = 0;
+        state.fillingLogs
+          .filter(f => f.opDate === dt.opDate && f.status === 'In_Transit')
+          .forEach(trip => {
+            if (trip.targetDbs1 === dbs.name) {
+              const drop1Done = state.unloadingLogs.find(u => u.parentTripId === trip.id && u.station === dbs.name && u.status === 'Completed');
+              if (!drop1Done) activeAllocated += Number(trip.plannedQty1 || trip.filledQtyKg || 0);
+            }
+            if (trip.targetDbs2 === dbs.name) {
+              const drop2Done = state.unloadingLogs.find(u => u.parentTripId === trip.id && u.station === dbs.name && u.status === 'Completed');
+              if (!drop2Done) {
+                const drop1Done = state.unloadingLogs.find(u => u.parentTripId === trip.id && u.station === trip.targetDbs1 && u.status === 'Completed');
+                if (drop1Done) {
+                  activeAllocated += Math.max(0, Number(trip.filledQtyKg || 0) - Number(drop1Done.unloadedQtyKg || 0));
+                } else {
+                  activeAllocated += Number(trip.plannedQty2 || 0);
+                }
+              }
+            }
+          });
+
+        const latestFill = state.fillingLogs.find(f => f.filledQtyKg > 0);
+        const basisQtyForHalt = latestFill ? Number(latestFill.filledQtyKg) : tentativeQty;
+
+        const totalSupplied = unloadedToday + activeAllocated;
+        const deficitKg = Math.max(0, effDemand - totalSupplied);
+        const hourlyRate = getCurrentHourlyConsumptionRate(dbs, effDemand);
+
+        const expectedHaltHrs = hourlyRate > 0 ? Number((basisQtyForHalt / hourlyRate).toFixed(1)) : 99;
+        const hoursUntilEmpty = hourlyRate > 0 ? Number((Math.max(0, totalSupplied * 0.25) / hourlyRate).toFixed(1)) : 99;
+
+        const distKm = originMsStation
+          ? Number((haversineMeters(originMsStation.lat, originMsStation.lng, dbs.lat, dbs.lng) / 1000).toFixed(1))
+          : 0;
+        const travelMins = Math.round((distKm / avgSpeedKmph) * 60);
+
+        let score = (effDemand > 0 ? (deficitKg / effDemand) * 100 : 0) - (distKm * 0.25);
+        if (isNonOp && nonOpHrs > 2) score -= (nonOpHrs * 15);
+        if (deficitKg <= 0) score -= 300;
+
+        return {
+          station: dbs,
+          baseDemand,
+          effDemand,
+          isNonOp,
+          nonOpHrs,
+          totalSupplied,
+          deficitKg,
+          hourlyRate: Number(hourlyRate.toFixed(1)),
+          expectedHaltHrs,
+          hoursUntilEmpty,
+          distKm,
+          travelMins,
+          opHoursLabel: (dbs.opFrom === dbs.opTo) ? `${dbs.opFrom}–${dbs.opTo} (24h)` : `${dbs.opFrom}–${dbs.opTo}`,
+          score: Number(score.toFixed(1))
+        };
+      });
+
+      evaluated.sort((a, b) => b.score - a.score);
+      const primary = evaluated[0] || null;
+
+      let clubbedSecond = null;
+      let clubbedDistKm = null;
+      if (primary && primary.expectedHaltHrs > haltThresholdHrs && evaluated.length > 1) {
+        const candidates = evaluated.slice(1).filter(cand => {
+          const interDistKm = Number((haversineMeters(primary.station.lat, primary.station.lng, cand.station.lat, cand.station.lng) / 1000).toFixed(1));
+          const needsUrgent = cand.deficitKg > 0 && (cand.hoursUntilEmpty <= urgentWindowHrs || (cand.deficitKg / Math.max(1, cand.effDemand)) >= 0.35);
+          return interDistKm <= maxClubRadiusKm && needsUrgent && (!cand.isNonOp || cand.nonOpHrs <= 1.5);
+        });
+        if (candidates.length > 0) {
+          clubbedSecond = candidates[0];
+          clubbedDistKm = Number((haversineMeters(primary.station.lat, primary.station.lng, clubbedSecond.station.lat, clubbedSecond.station.lng) / 1000).toFixed(1));
+        }
+      }
+
+      return {
+        primary,
+        clubbedSecond,
+        clubbedDistKm,
+        tentativeQty,
+        haltThresholdHrs,
+        urgentWindowHrs,
+        maxClubRadiusKm,
+        allRanked: evaluated
+      };
+    }
+
+    /********************************************************************
+     * 5. LIVE CAMERA CAPTURE & RETAKE / CLEAR CONTROLS
+     ********************************************************************/
+    async function openLiveCamera(videoId, previewId, storeKey) {
+      stopCamera();
+      const videoEl = document.getElementById(videoId);
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert('Live camera requires HTTPS or localhost in this browser. / लाइव कैमरा के लिए HTTPS आवश्यक है।');
+        return;
+      }
+      try {
+        activeCameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false
+        });
+        videoEl.srcObject = activeCameraStream;
+        videoEl.style.display = 'block';
+      } catch (err) {
+        alert('Camera permission denied or unavailable. / कैमरा अनुमति दें।');
+      }
+    }
+
+    function snapLiveCamera(videoId, previewId, storeKey) {
+      const videoEl = document.getElementById(videoId);
+      if (!activeCameraStream || videoEl.style.display === 'none') {
+        alert('Please click "Open Camera / कैमरा खोलें" first.');
+        return;
+      }
+      const canvas = document.createElement('canvas');
+      const w = videoEl.videoWidth || 520;
+      const h = videoEl.videoHeight || 390;
+      const scale = Math.min(1, 520 / w);
+      canvas.width = Math.round(w * scale);
+      canvas.height = Math.round(h * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+
+      const stamp = getSystemDateTimeIST().fullStamp;
+      ctx.fillStyle = 'rgba(0,0,0,0.72)';
+      ctx.fillRect(0, canvas.height - 22, canvas.width, 22);
+      ctx.fillStyle = '#facc15';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText(`HPCL NB-GA CHALLAN | ${stamp}`, 8, canvas.height - 7);
+
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.65);
+      capturedPhotos[storeKey] = dataUrl;
+      const prev = document.getElementById(previewId);
+      prev.src = dataUrl;
+      prev.style.display = 'inline-block';
+      stopCamera();
+    }
+
+    function clearCapturedPhoto(previewId, storeKey) {
+      stopCamera();
+      delete capturedPhotos[storeKey];
+      const prev = document.getElementById(previewId);
+      if (prev) {
+        prev.src = '';
+        prev.style.display = 'none';
+      }
+    }
+
+    function stopCamera() {
+      if (activeCameraStream) {
+        activeCameraStream.getTracks().forEach(t => t.stop());
+        activeCameraStream = null;
+      }
+      document.querySelectorAll('.live-cam-video').forEach(v => v.style.display = 'none');
+    }
+
+    /********************************************************************
+     * 6. TIMED SESSION PERSISTENCE & ROLE-BASED SIGN-IN
+     ********************************************************************/
+    function saveSession(userObj) {
+      const payload = {
+        user: userObj,
+        expiresAt: Date.now() + (12 * 3600000) // 12-hour shift session
+      };
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(payload));
+    }
+
+    function restoreSession() {
+      try {
+        const raw = sessionStorage.getItem(SESSION_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.user && parsed.expiresAt > Date.now()) {
+          currentUser = parsed.user;
+          document.getElementById('loginScreen').classList.add('hidden');
+          document.getElementById('workspaceMain').classList.remove('hidden');
+          document.getElementById('sessionHeaderBox').classList.remove('hidden');
+          document.getElementById('sessUserName').textContent = currentUser.name;
+          document.getElementById('sessUserRole').textContent = currentUser.role;
+          buildRoleNavigation();
+          refreshGpsLocation(false);
+        } else {
+          sessionStorage.removeItem(SESSION_KEY);
+        }
+      } catch (e) {}
+    }
+
+    function quickLogin(userId, password) {
+      document.getElementById('loginUserId').value = userId;
+      document.getElementById('loginPassword').value = password;
+      attemptLogin();
+    }
+
+    function attemptLogin() {
+      const uid = document.getElementById('loginUserId').value.trim().toLowerCase();
+      const pwd = document.getElementById('loginPassword').value;
+      const found = state.credentials.find(c => c.userId.toLowerCase() === uid && c.password === pwd);
+
+      if (!found) {
+        document.getElementById('loginErrorMsg').textContent = 'Invalid User ID or Password. / गलत यूज़र आईडी या पासवर्ड।';
+        return;
+      }
+
+      currentUser = found;
+      saveSession(found);
+      document.getElementById('loginErrorMsg').textContent = '';
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('workspaceMain').classList.remove('hidden');
+      document.getElementById('sessionHeaderBox').classList.remove('hidden');
+      document.getElementById('sessUserName').textContent = currentUser.name;
+      document.getElementById('sessUserRole').textContent = currentUser.role;
+
+      buildRoleNavigation();
+      refreshGpsLocation(false);
+      if (state.cloudConfig && state.cloudConfig.webhookUrl) {
+        pullFromCloudSheet(true);
+      }
+      renderAll();
+    }
+
+    function logoutUser() {
+      stopCamera();
+      currentUser = null;
+      sessionStorage.removeItem(SESSION_KEY);
+      document.getElementById('workspaceMain').classList.add('hidden');
+      document.getElementById('sessionHeaderBox').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+      document.getElementById('loginPassword').value = '';
+    }
+
+    function buildRoleNavigation() {
+      const navContainer = document.getElementById('roleNavTabs');
+      const role = currentUser.role;
+
+      let tabs = [];
+      if (role === 'DRIVER' || role === 'DBS_UNLOADING' || role === 'HCV_DRIVER') {
+        tabs = [
+          { id: 'pageVehicleArrival', label: '5. Vehicle Arrival & Odometer (In-Time) / वाहन आगमन' },
+          { id: 'pageDbsUnloading', label: '4. DBS / DCU Unloading / अनलोडिंग' }
+        ];
+      } else if (role === 'DBS_OPERATOR') {
+        tabs = [{ id: 'pageDbsUnloading', label: '4. DBS / DCU Unloading / अनलोडिंग' }];
+      } else if (role === 'MS_OPERATOR') {
+        tabs = [{ id: 'pageMsFilling', label: '3. MS Filling & Priority Dispatch / मदर स्टेशन फिलिंग' }];
+      } else if (role === 'ADMIN') {
+        tabs = [
+          { id: 'pageAdminVerify', label: '1. Fleet Status, Reconciliation & Approval' },
+          { id: 'pageAdminMaster', label: '2. Master Data & Cloud Sync' },
+          { id: 'pageMsFilling', label: '3. MS Filling' },
+          { id: 'pageDbsUnloading', label: '4. DBS / DCU Unloading' },
+          { id: 'pageVehicleArrival', label: '5. Vehicle Arrival' }
+        ];
+      }
+
+      navContainer.innerHTML = tabs.map((t, idx) =>
+        `<button class="tab-btn ${idx === 0 ? 'active' : ''}" data-page="${t.id}" onclick="showWorkspacePage('${t.id}')">${t.label}</button>`
+      ).join('');
+
+      if (tabs.length) showWorkspacePage(tabs[0].id);
+    }
+
+    function showWorkspacePage(pageId) {
+      stopCamera();
+      const allPages = ['pageAdminVerify', 'pageAdminMaster', 'pageMsFilling', 'pageDbsUnloading', 'pageVehicleArrival'];
+      allPages.forEach(p => document.getElementById(p).classList.add('hidden'));
+      document.getElementById(pageId).classList.remove('hidden');
+
+      document.querySelectorAll('#roleNavTabs .tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-page') === pageId);
+      });
+    }
+
+    /********************************************************************
+     * 7. INPUT GUARDRAILS (ODOMETER MONOTONICITY & PRESSURE/MFM SANITY)
+     ********************************************************************/
+    function checkOdometerMonotonicity(vehicleNumber, newOdoKm) {
+      const prevOdos = [
+        ...state.fillingLogs.filter(f => f.vehicle === vehicleNumber && f.arrivalOdometerKm).map(f => Number(f.arrivalOdometerKm)),
+        ...state.unloadingLogs.filter(u => u.vehicle === vehicleNumber && u.arrivalOdometerKm).map(u => Number(u.arrivalOdometerKm))
+      ];
+      if (!prevOdos.length) return true;
+      const maxPrev = Math.max(...prevOdos);
+      if (newOdoKm < maxPrev) {
+        return confirm(`Warning: Entered Odometer (${newOdoKm} KM) is lower than previous recorded odometer (${maxPrev} KM) for ${vehicleNumber}. Proceed anyway?`);
+      }
+      return true;
+    }
+
+    /********************************************************************
+     * 8. PAGE 5: VEHICLE ARRIVAL & ODOMETER CAPTURE (IN-TIME)
+     ********************************************************************/
+    function toggleArrivalTripOrVehicle() {
+      const type = document.getElementById('arrStationTypeSelect').value;
+      document.getElementById('arrDbsTripGroup').classList.toggle('hidden', type !== 'DBS_DCU');
+      document.getElementById('arrMsVehicleGroup').classList.toggle('hidden', type !== 'MS');
+
+      const stationMatch = findNearestStation(
+        currentGps.lat,
+        currentGps.lng,
+        type === 'MS' ? ['MS'] : ['DBS', 'DCU']
+      );
+      document.getElementById('arrAutoStationField').value = stationMatch.station
+        ? `${stationMatch.station.name} (${stationMatch.distMeters}m)`
+        : 'Unknown Station';
+    }
+
+    function submitVehicleArrival() {
+      const arrType = document.getElementById('arrStationTypeSelect').value;
+      const odoKm = parseFloat(document.getElementById('arrOdometerKmInput').value);
+      const dt = getSystemDateTimeIST();
+
+      if (isNaN(odoKm) || odoKm <= 0) {
+        alert('Please enter a valid Arrival Odometer Reading (KM). / कृपया सही आगमन ओडोमीटर KM दर्ज करें।');
+        return;
+      }
+
+      if (arrType === 'MS') {
+        const vehicle = document.getElementById('arrMsVehicleSelect').value;
+        const msMatch = findNearestStation(currentGps.lat, currentGps.lng, ['MS']);
+        const stationName = msMatch.station ? msMatch.station.name : 'Mother Station';
+        if (!vehicle) { alert('Select arriving vehicle.'); return; }
+        if (!checkOdometerMonotonicity(vehicle, odoKm)) return;
+
+        // Close previous In_Transit trip for this vehicle upon return to Mother Station
+        state.fillingLogs.forEach(t => {
+          if (t.vehicle === vehicle && t.status === 'In_Transit') t.status = 'Completed';
+        });
+
+        state.fillingLogs.unshift({
+          id: 'MS_' + Date.now(),
+          tripLabel: `${vehicle} (${dt.shortStamp})`,
+          opDate: dt.opDate,
+          station: stationName,
+          recommendedPlanSummary: null,
+          targetDbs1: null,
+          targetDbs2: null,
+          plannedQty1: null,
+          plannedQty2: null,
+          hasDeviation: false,
+          deviationDetails: 'None (Followed Plan)',
+          vehicle,
+          submittedBy: currentUser.userId,
+          stationInTime: dt.fullStamp,
+          arrivalOdometerKm: odoKm,
+          fillingStartTime: null,
+          initialPressureBar: null,
+          initialMfm: null,
+          fillingEndTime: null,
+          finalPressureBar: null,
+          finalMfm: null,
+          fillingChallanPhoto: null,
+          filledQtyKg: null,
+          status: 'Arrived_At_MS',
+          verification: 'Pending'
+        });
+
+        document.getElementById('arrOdometerKmInput').value = '';
+        saveDb();
+        alert(`MS Arrival recorded at ${stationName}! In-Time: ${dt.fullStamp} | Odometer: ${odoKm} KM.`);
+      } else {
+        const parentId = document.getElementById('arrDbsTripSelect').value;
+        const dbsMatch = findNearestStation(currentGps.lat, currentGps.lng, ['DBS', 'DCU']);
+        const stationName = dbsMatch.station ? dbsMatch.station.name : 'DBS Station';
+        const parentTrip = state.fillingLogs.find(t => t.id === parentId);
+        if (!parentTrip) { alert('Select an active In-Transit trip.'); return; }
+        if (!checkOdometerMonotonicity(parentTrip.vehicle, odoKm)) return;
+
+        state.unloadingLogs.unshift({
+          id: 'UNL_' + Date.now(),
+          parentTripId: parentTrip.id,
+          tripLabel: parentTrip.tripLabel,
+          opDate: dt.opDate,
+          station: stationName,
+          vehicle: parentTrip.vehicle,
+          submittedBy: currentUser.userId,
+          stationInTime: dt.fullStamp,
+          arrivalOdometerKm: odoKm,
+          unloadingStartTime: null,
+          initialPressureBar: null,
+          initialMfm: null,
+          unloadingEndTime: null,
+          finalPressureBar: null,
+          finalMfm: null,
+          unloadingChallanPhoto: null,
+          unloadedQtyKg: null,
+          status: 'Arrived_At_DBS',
+          verification: 'Pending'
+        });
+
+        document.getElementById('arrOdometerKmInput').value = '';
+        saveDb();
+        alert(`DBS/DCU Arrival recorded at ${stationName}! In-Time: ${dt.fullStamp} | Odometer: ${odoKm} KM. Proceed to Page 4 (Unloading).`);
+      }
+    }
+
+    /********************************************************************
+     * 9. PAGE 3: MOTHER STATION FILLING
+     ********************************************************************/
+    function toggleSecondStationOverride() {
+      const mode = document.getElementById('msDispatchModeSelect').value;
+      document.getElementById('msSecondStationOverrideWrap').classList.toggle('hidden', mode !== 'CLUBBED_TWO');
+    }
+
+    function updateMsPhase1Preview() {
+      const id = document.getElementById('msPhase1ArrivedSelect').value;
+      const box = document.getElementById('msPhase1InfoBox');
+      const rec = state.fillingLogs.find(r => r.id === id);
+      if (!rec) {
+        box.textContent = 'Select an arrived vehicle record above (logged via Page 5).';
+        return;
+      }
+      box.innerHTML = `Vehicle: <strong>${rec.vehicle}</strong> | Station: <strong>${rec.station}</strong> | Arrived In-Time: <strong>${rec.stationInTime}</strong> | Arrival Odometer: <strong>${rec.arrivalOdometerKm} KM</strong>`;
+    }
+
+    function submitMsPhase1() {
+      const id = document.getElementById('msPhase1ArrivedSelect').value;
+      const initPressure = parseFloat(document.getElementById('msInitPressure').value);
+      const initMfm = parseFloat(document.getElementById('msInitMfm').value);
+      const dt = getSystemDateTimeIST();
+
+      const rec = state.fillingLogs.find(r => r.id === id);
+      if (!rec) { alert('Please select an arrived vehicle (log arrival on Page 5 first).'); return; }
+      if (isNaN(initPressure) || isNaN(initMfm) || initPressure < 0 || initMfm < 0) {
+        alert('Enter valid Initial Pressure (Bar) and Initial MFM (Kg).');
+        return;
+      }
+
+      const msObj = state.stations.find(s => s.name === rec.station);
+      const plan = computeDispatchPlan(msObj);
+      const maxRadiusKm = Math.min(20, Number(state.commonMaster.clubRadiusKm || 20));
+      const tentativeQty = Number(state.commonMaster.tentativePartialQtyKg || 300);
+
+      const recMode = plan.clubbedSecond ? 'CLUBBED_TWO' : 'SINGLE_STATION';
+      const recDbs1 = plan.primary ? plan.primary.station.name : '';
+      const recDbs2 = plan.clubbedSecond ? plan.clubbedSecond.station.name : '';
+      const recSummary = plan.clubbedSecond ? `Clubbed: ${recDbs1} + ${recDbs2}` : `Single: ${recDbs1}`;
+
+      const chosenMode = document.getElementById('msDispatchModeSelect').value;
+      const chosenDbs1 = document.getElementById('msPrimaryStationOverride').value;
+      const chosenDbs2 = document.getElementById('msSecondStationOverride').value;
+      const customRemark = document.getElementById('msDeviationReasonInput').value.trim();
+
+      let finalMode = chosenMode === 'AUTO_RECOMMENDED' ? recMode : chosenMode;
+      let finalDbs1 = chosenMode === 'AUTO_RECOMMENDED' ? recDbs1 : chosenDbs1;
+      let finalDbs2 = null;
+      let plannedQty1 = null;
+      let plannedQty2 = null;
+
+      if (finalMode === 'CLUBBED_TWO') {
+        if (!chosenDbs2 || chosenDbs2 === finalDbs1) {
+          alert('Select a distinct 2nd station for clubbed unloading.');
+          return;
+        }
+        const s1Obj = state.stations.find(s => s.name === finalDbs1);
+        const s2Obj = state.stations.find(s => s.name === chosenDbs2);
+        if (s1Obj && s2Obj) {
+          const distBetweenKm = Number((haversineMeters(s1Obj.lat, s1Obj.lng, s2Obj.lat, s2Obj.lng) / 1000).toFixed(1));
+          if (distBetweenKm > maxRadiusKm) {
+            alert(`Selected stations are ${distBetweenKm} KM apart, exceeding the maximum ${maxRadiusKm} KM clubbing limit.`);
+            return;
+          }
+        }
+        finalDbs2 = chosenDbs2;
+        plannedQty1 = parseFloat(document.getElementById('msTentativeQtyOverride').value) || tentativeQty;
+        plannedQty2 = tentativeQty;
+      }
+
+      const actualSummary = finalDbs2 ? `Clubbed: ${finalDbs1} + ${finalDbs2}` : `Single: ${finalDbs1}`;
+      const isDeviated = (actualSummary !== recSummary);
+      const deviationText = isDeviated
+        ? `Deviated from [${recSummary}] to [${actualSummary}]${customRemark ? ' — Reason: ' + customRemark : ''}`
+        : `No Deviation (${actualSummary})`;
+
+      rec.recommendedPlanSummary = recSummary;
+      rec.targetDbs1 = finalDbs1;
+      rec.targetDbs2 = finalDbs2;
+      rec.plannedQty1 = plannedQty1;
+      rec.plannedQty2 = plannedQty2;
+      rec.hasDeviation = isDeviated;
+      rec.deviationDetails = deviationText;
+      rec.fillingStartTime = dt.fullStamp;
+      rec.initialPressureBar = initPressure;
+      rec.initialMfm = initMfm;
+      rec.status = 'Phase1_In_Progress';
+
+      document.getElementById('msInitPressure').value = '';
+      document.getElementById('msInitMfm').value = '';
+      document.getElementById('msDeviationReasonInput').value = '';
+      saveDb();
+      alert(`Phase 1 saved! Start Time: ${dt.fullStamp}${isDeviated ? '\n[Deviation Recorded for Admin Verification]' : ''}`);
+    }
+
+    function updateMsPhase2Preview() {
+      const id = document.getElementById('msPhase2Select').value;
+      const finalMfm = parseFloat(document.getElementById('msFinalMfm').value);
+      const box = document.getElementById('msPhase2InfoBox');
+      const rec = state.fillingLogs.find(r => r.id === id);
+      if (!rec) {
+        box.textContent = 'Select an in-progress filling vehicle above. / ऊपर से चालू फिलिंग वाहन चुनें।';
+        return;
+      }
+      const targetTxt = rec.targetDbs2
+        ? `${rec.targetDbs1} (~${rec.plannedQty1} Kg) + ${rec.targetDbs2} (~${rec.plannedQty2} Kg)`
+        : (rec.targetDbs1 || 'DBS');
+      const calcQty = (!isNaN(finalMfm) && finalMfm >= rec.initialMfm)
+        ? ` | Filled Qty: <strong>${(finalMfm - rec.initialMfm).toFixed(2)} Kg</strong>`
+        : '';
+      box.innerHTML = `Vehicle: <strong>${rec.vehicle}</strong> | Target: <strong>${targetTxt}</strong> | Start: <strong>${rec.fillingStartTime}</strong> | Init MFM: <strong>${rec.initialMfm} Kg</strong>${calcQty}`;
+    }
+
+    function submitMsPhase2() {
+      const id = document.getElementById('msPhase2Select').value;
+      const finalPressure = parseFloat(document.getElementById('msFinalPressure').value);
+      const finalMfm = parseFloat(document.getElementById('msFinalMfm').value);
+      const challanPhoto = capturedPhotos['msChallanPhoto'];
+      const dt = getSystemDateTimeIST();
+
+      const rec = state.fillingLogs.find(r => r.id === id);
+      if (!rec || isNaN(finalPressure) || isNaN(finalMfm) || finalMfm < rec.initialMfm) {
+        alert('Enter valid Final Pressure (Bar) and Final MFM (>= Initial MFM).');
+        return;
+      }
+      if (finalPressure < rec.initialPressureBar) {
+        if (!confirm(`Warning: Final Pressure (${finalPressure} Bar) is lower than Initial Pressure (${rec.initialPressureBar} Bar). Continue?`)) return;
+      }
+      if (!challanPhoto) {
+        alert('Please capture a live Challan Photo at the end of filling. / फिलिंग समाप्ति पर चालान की लाइव फोटो लें।');
+        return;
+      }
+
+      rec.finalPressureBar = finalPressure;
+      rec.finalMfm = finalMfm;
+      rec.fillingChallanPhoto = challanPhoto;
+      rec.fillingEndTime = dt.fullStamp;
+      rec.filledQtyKg = Number((finalMfm - rec.initialMfm).toFixed(2));
+      if (rec.targetDbs2) {
+        rec.plannedQty2 = Math.max(0, Number((rec.filledQtyKg - rec.plannedQty1).toFixed(2)));
+      }
+      rec.status = 'In_Transit';
+
+      document.getElementById('msFinalPressure').value = '';
+      document.getElementById('msFinalMfm').value = '';
+      clearCapturedPhoto('msChallanPhotoPreview', 'msChallanPhoto');
+      saveDb();
+      alert(`Phase 2 completed! Filled Qty: ${rec.filledQtyKg} Kg | Challan Photo Attached | End Time: ${dt.fullStamp}.`);
+    }
+
+    /********************************************************************
+     * 10. PAGE 4: DBS / DCU UNLOADING (MULTI-DROP CONTINUATION ON SAME TRIP)
+     ********************************************************************/
+    function getCascadeRemainingBalance(parentTrip) {
+      if (!parentTrip) return 0;
+      const priorUnloaded = state.unloadingLogs
+        .filter(u => u.parentTripId === parentTrip.id && u.status === 'Completed')
+        .reduce((s, u) => s + Number(u.unloadedQtyKg || 0), 0);
+      return Math.max(0, Number((Number(parentTrip.filledQtyKg || 0) - priorUnloaded).toFixed(2)));
+    }
+
+    function updateDbsPhase1Preview() {
+      const id = document.getElementById('dbsPhase1ArrivedSelect').value;
+      const box = document.getElementById('dbsPhase1InfoBox');
+      const rec = state.unloadingLogs.find(r => r.id === id);
+      if (!rec) {
+        box.textContent = 'Record arrival on Page 5 ("Vehicle Arrival") first, then select the arrived cascade here.';
+        return;
+      }
+      const parent = state.fillingLogs.find(f => f.id === rec.parentTripId);
+      const remQty = getCascadeRemainingBalance(parent);
+      const priorDrops = state.unloadingLogs.filter(u => u.parentTripId === rec.parentTripId && u.status === 'Completed').length;
+      box.innerHTML = `Vehicle: <strong>${rec.vehicle}</strong> | Station: <strong>${rec.station}</strong> | Prior Drops on Trip: <strong>${priorDrops}</strong> | Available Cascade Balance: <strong>${remQty} Kg</strong>`;
+    }
+
+    function submitDbsPhase1() {
+      const id = document.getElementById('dbsPhase1ArrivedSelect').value;
+      const initPressure = parseFloat(document.getElementById('dbsInitPressure').value);
+      const initMfm = parseFloat(document.getElementById('dbsInitMfm').value);
+      const dt = getSystemDateTimeIST();
+
+      const rec = state.unloadingLogs.find(r => r.id === id);
+      if (!rec) { alert('Record arrival on Page 5 first.'); return; }
+      if (isNaN(initPressure) || isNaN(initMfm) || initPressure < 0 || initMfm < 0) {
+        alert('Enter valid Initial Pressure (Bar) & Initial MFM (Kg).');
+        return;
+      }
+
+      rec.unloadingStartTime = dt.fullStamp;
+      rec.initialPressureBar = initPressure;
+      rec.initialMfm = initMfm;
+      rec.status = 'Phase1_In_Progress';
+
+      document.getElementById('dbsInitPressure').value = '';
+      document.getElementById('dbsInitMfm').value = '';
+      saveDb();
+      alert(`Phase 1 unloading started at ${rec.station}! Start Time: ${dt.fullStamp}.`);
+    }
+
+    function updateDbsPhase2Preview() {
+      const id = document.getElementById('dbsPhase2Select').value;
+      const finalMfm = parseFloat(document.getElementById('dbsFinalMfm').value);
+      const box = document.getElementById('dbsPhase2InfoBox');
+      const rec = state.unloadingLogs.find(r => r.id === id);
+      if (!rec) {
+        box.textContent = 'Select an in-progress unloading record above. / ऊपर से चालू अनलोडिंग रिकॉर्ड चुनें।';
+        return;
+      }
+      const parent = state.fillingLogs.find(f => f.id === rec.parentTripId);
+      const remBeforeThisDrop = getCascadeRemainingBalance(parent);
+      const calcQty = (!isNaN(finalMfm) && finalMfm >= rec.initialMfm)
+        ? ` | This Drop Unloaded: <strong>${(finalMfm - rec.initialMfm).toFixed(2)} Kg</strong> (Balance Before Drop: ${remBeforeThisDrop} Kg)`
+        : ` | Cascade Balance Before Drop: <strong>${remBeforeThisDrop} Kg</strong>`;
+      box.innerHTML = `Vehicle: <strong>${rec.vehicle}</strong> | Station: <strong>${rec.station}</strong> | Init MFM: <strong>${rec.initialMfm} Kg</strong>${calcQty}`;
+    }
+
+    function submitDbsPhase2() {
+      const id = document.getElementById('dbsPhase2Select').value;
+      const finalPressure = parseFloat(document.getElementById('dbsFinalPressure').value);
+      const finalMfm = parseFloat(document.getElementById('dbsFinalMfm').value);
+      const challanPhoto = capturedPhotos['dbsChallanPhoto'];
+      const dt = getSystemDateTimeIST();
+
+      const rec = state.unloadingLogs.find(r => r.id === id);
+      if (!rec || isNaN(finalPressure) || isNaN(finalMfm) || finalMfm < rec.initialMfm) {
+        alert('Enter valid Final Pressure (Bar) and Final MFM (>= Initial MFM).');
+        return;
+      }
+      if (finalPressure > rec.initialPressureBar) {
+        if (!confirm(`Warning: Final Pressure (${finalPressure} Bar) is higher than Initial Pressure (${rec.initialPressureBar} Bar) during unloading. Continue?`)) return;
+      }
+      const thisDropKg = Number((finalMfm - rec.initialMfm).toFixed(2));
+      const parent = state.fillingLogs.find(f => f.id === rec.parentTripId);
+      const remBefore = getCascadeRemainingBalance(parent);
+      if (parent && thisDropKg > remBefore + 15) {
+        if (!confirm(`Warning: Unloaded quantity (${thisDropKg} Kg) exceeds remaining cascade balance (${remBefore} Kg). Continue?`)) return;
+      }
+      if (!challanPhoto) {
+        alert('Please capture a live Challan Photo at the end of unloading. / अनलोडिंग समाप्ति पर चालान की लाइव फोटो लें।');
+        return;
+      }
+
+      rec.finalPressureBar = finalPressure;
+      rec.finalMfm = finalMfm;
+      rec.unloadingChallanPhoto = challanPhoto;
+      rec.unloadingEndTime = dt.fullStamp;
+      rec.unloadedQtyKg = thisDropKg;
+      rec.status = 'Completed';
+
+      // Parent trip remains 'In_Transit' for multi-drop continuation until next MS arrival!
+      const remAfter = getCascadeRemainingBalance(parent);
+      if (parent && parent.targetDbs2 && rec.station === parent.targetDbs1) {
+        parent.plannedQty2 = remAfter;
+      }
+
+      document.getElementById('dbsFinalPressure').value = '';
+      document.getElementById('dbsFinalMfm').value = '';
+      clearCapturedPhoto('dbsChallanPhotoPreview', 'dbsChallanPhoto');
+      saveDb();
+      alert(`Unloading Completed at ${rec.station}! Unloaded: ${thisDropKg} Kg | Remaining Cascade Balance: ${remAfter} Kg (Trip stays In_Transit for any 2nd DBS drop until next MS arrival).`);
+    }
+
+    /********************************************************************
+     * 11. LIVE 6-STAGE FLEET STATUS BOARD & DRILLDOWN
+     ********************************************************************/
+    function computeLiveFleetStages() {
+      const stages = {
+        ARRIVED_MS: { key: 'ARRIVED_MS', label: '1. Arrived MS & Waiting for Filling', items: [] },
+        UNDER_FILLING: { key: 'UNDER_FILLING', label: '2. Under Filling at Mother Station', items: [] },
+        MS_TO_DBS_TRANSIT: { key: 'MS_TO_DBS_TRANSIT', label: '3. MS to DBS / DCU Transit', items: [] },
+        ARRIVED_DBS: { key: 'ARRIVED_DBS', label: '4. Arrived DBS / DCU & Waiting for Unloading', items: [] },
+        UNDER_UNLOADING: { key: 'UNDER_UNLOADING', label: '5. Under Unloading at DBS / DCU', items: [] },
+        DBS_TO_MS_TRANSIT: { key: 'DBS_TO_MS_TRANSIT', label: '6. DBS / DCU to MS Return Transit', items: [] }
+      };
+
+      const activeVehicles = state.vehicles.filter(v => v.active);
+
+      activeVehicles.forEach(veh => {
+        const vNum = veh.number;
+        // Find latest filling log & latest unloading log for this vehicle
+        const latestFill = state.fillingLogs.find(f => f.vehicle === vNum);
+        const latestUnload = latestFill
+          ? state.unloadingLogs.find(u => u.parentTripId === latestFill.id)
+          : state.unloadingLogs.find(u => u.vehicle === vNum);
+
+        if (!latestFill) return;
+
+        const targetDbsDisplay = latestFill.targetDbs2
+          ? `${latestFill.targetDbs1} + ${latestFill.targetDbs2}`
+          : (latestFill.targetDbs1 || 'DBS/DCU');
+
+        // Determine current stage of this vehicle
+        if (latestFill.status === 'Arrived_At_MS') {
+          stages.ARRIVED_MS.items.push({
+            routeStr: `${vNum} – ${latestFill.station} – (Pending Dispatch)`,
+            tripLabel: latestFill.tripLabel,
+            stageLabel: 'Arrived MS (Waiting for Filling)',
+            filledKg: 0,
+            unloadedKg: 0,
+            balanceKg: 0,
+            timestamp: latestFill.stationInTime
+          });
+        } else if (latestFill.status === 'Phase1_In_Progress') {
+          stages.UNDER_FILLING.items.push({
+            routeStr: `${vNum} – ${latestFill.station} – ${targetDbsDisplay}`,
+            tripLabel: latestFill.tripLabel,
+            stageLabel: 'Under Filling at MS',
+            filledKg: 0,
+            unloadedKg: 0,
+            balanceKg: 0,
+            timestamp: latestFill.fillingStartTime
+          });
+        } else if (latestFill.status === 'In_Transit') {
+          const totalUnloaded = state.unloadingLogs
+            .filter(u => u.parentTripId === latestFill.id && u.status === 'Completed')
+            .reduce((s, u) => s + Number(u.unloadedQtyKg || 0), 0);
+          const balanceKg = Math.max(0, Number((Number(latestFill.filledQtyKg || 0) - totalUnloaded).toFixed(2)));
+          const activeDbsName = latestUnload ? latestUnload.station : targetDbsDisplay;
+
+          if (latestUnload && latestUnload.status === 'Arrived_At_DBS') {
+            stages.ARRIVED_DBS.items.push({
+              routeStr: `${vNum} – ${latestFill.station} – ${latestUnload.station}`,
+              tripLabel: latestFill.tripLabel,
+              stageLabel: 'Arrived DBS/DCU (Waiting Unload)',
+              filledKg: latestFill.filledQtyKg,
+              unloadedKg: totalUnloaded,
+              balanceKg,
+              timestamp: latestUnload.stationInTime
+            });
+          } else if (latestUnload && latestUnload.status === 'Phase1_In_Progress') {
+            stages.UNDER_UNLOADING.items.push({
+              routeStr: `${vNum} – ${latestFill.station} – ${latestUnload.station}`,
+              tripLabel: latestFill.tripLabel,
+              stageLabel: 'Under Unloading at DBS/DCU',
+              filledKg: latestFill.filledQtyKg,
+              unloadedKg: totalUnloaded,
+              balanceKg,
+              timestamp: latestUnload.unloadingStartTime
+            });
+          } else if (latestUnload && latestUnload.status === 'Completed') {
+            // Completed unloading at DBS/DCU: if balance > 60 kg & 2nd station planned, still MS->DBS transit; else returning DBS->MS
+            const hasMoreDrops = latestFill.targetDbs2 && latestUnload.station === latestFill.targetDbs1 && balanceKg > 60;
+            if (hasMoreDrops) {
+              stages.MS_TO_DBS_TRANSIT.items.push({
+                routeStr: `${vNum} – ${latestFill.station} – ${latestFill.targetDbs2} (2nd Drop)`,
+                tripLabel: latestFill.tripLabel,
+                stageLabel: 'In Transit to 2nd DBS',
+                filledKg: latestFill.filledQtyKg,
+                unloadedKg: totalUnloaded,
+                balanceKg,
+                timestamp: latestUnload.unloadingEndTime
+              });
+            } else {
+              stages.DBS_TO_MS_TRANSIT.items.push({
+                routeStr: `${vNum} – ${latestFill.station} – ${latestUnload.station} (Returning to MS)`,
+                tripLabel: latestFill.tripLabel,
+                stageLabel: 'DBS/DCU to MS Return Transit',
+                filledKg: latestFill.filledQtyKg,
+                unloadedKg: totalUnloaded,
+                balanceKg,
+                timestamp: latestUnload.unloadingEndTime
+              });
+            }
+          } else {
+            stages.MS_TO_DBS_TRANSIT.items.push({
+              routeStr: `${vNum} – ${latestFill.station} – ${targetDbsDisplay}`,
+              tripLabel: latestFill.tripLabel,
+              stageLabel: 'MS to DBS/DCU Transit',
+              filledKg: latestFill.filledQtyKg,
+              unloadedKg: totalUnloaded,
+              balanceKg,
+              timestamp: latestFill.fillingEndTime
+            });
+          }
+        }
+      });
+
+      return stages;
+    }
+
+    function openStageDrilldown(stageKey) {
+      selectedDrilldownStage = stageKey;
+      const stages = computeLiveFleetStages();
+      const stageObj = stages[stageKey];
+      if (!stageObj) return;
+
+      document.querySelectorAll('.fleet-stage-card').forEach(el => {
+        el.classList.toggle('selected', el.getAttribute('data-stage') === stageKey);
+      });
+
+      const panel = document.getElementById('fleetDrilldownPanel');
+      panel.classList.remove('hidden');
+      document.getElementById('drilldownTitle').textContent = `${stageObj.label} — ${stageObj.items.length} Vehicle(s)`;
+
+      const tbody = document.getElementById('drilldownTableBody');
+      tbody.innerHTML = stageObj.items.length
+        ? stageObj.items.map(item => `
+          <tr>
+            <td><strong>${item.routeStr}</strong></td>
+            <td>${item.tripLabel}</td>
+            <td><span class="status-pill st-progress">${item.stageLabel}</span></td>
+            <td>${item.filledKg} Kg</td>
+            <td>${item.unloadedKg} Kg</td>
+            <td><strong>${item.balanceKg} Kg</strong></td>
+            <td>${item.timestamp || '-'}</td>
+          </tr>
+        `).join('')
+        : `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:16px;">No vehicles currently in this stage.</td></tr>`;
+    }
+
+    /********************************************************************
+     * 12. ADMIN VERIFICATION, COMMON MASTER, PASSWORD MASKING & CRUD
+     ********************************************************************/
+    function togglePasswordVisibility() {
+      showPlainPasswords = !showPlainPasswords;
+      renderAll();
+    }
+
+    function syncNightPct() {
+      const day = Math.min(100, Math.max(0, parseFloat(document.getElementById('cmDayPctInput').value) || 0));
+      document.getElementById('cmNightPctInput').value = 100 - day;
+    }
+
+    function saveCommonMaster() {
+      const dayPct = Math.min(100, Math.max(0, parseFloat(document.getElementById('cmDayPctInput').value) || 90));
+      const clubRadius = Math.min(20, Math.max(1, parseFloat(document.getElementById('cmClubRadiusKmInput').value) || 20));
+      state.commonMaster.dayDemandPct = dayPct;
+      state.commonMaster.nightDemandPct = 100 - dayPct;
+      state.commonMaster.haltThresholdHrs = parseFloat(document.getElementById('cmHaltThresholdHrsInput').value) || 6;
+      state.commonMaster.urgentWindowHrs = parseFloat(document.getElementById('cmUrgentWindowHrsInput').value) || 3;
+      state.commonMaster.tentativePartialQtyKg = parseFloat(document.getElementById('cmTentativeQtyInput').value) || 300;
+      state.commonMaster.clubRadiusKm = clubRadius;
+      saveDb();
+      alert('Common Master Parameters saved!');
+    }
+
+    function toggleNonOpHoursField() {
+      const st = document.getElementById('stOpStatusInput').value;
+      const inp = document.getElementById('stNonOpHrsInput');
+      if (st === 'Operational') {
+        inp.value = 0;
+        inp.disabled = true;
+      } else {
+        inp.disabled = false;
+        if (parseFloat(inp.value) === 0) inp.value = 3;
+      }
+    }
+
+    function decideLog(kind, id, decision) {
+      const list = kind === 'FILL' ? state.fillingLogs : state.unloadingLogs;
+      const rec = list.find(r => r.id === id);
+      if (!rec) return;
+      rec.verification = decision;
+      rec.fillingChallanPhoto = null;
+      rec.unloadingChallanPhoto = null;
+      rec.verifiedAt = getSystemDateTimeIST().fullStamp;
+      saveDb();
+    }
+
+    function saveMasterStation() {
+      const name = document.getElementById('stNameInput').value.trim();
+      const type = document.getElementById('stTypeInput').value;
+      const opStatus = document.getElementById('stOpStatusInput').value;
+      const nonOpHrs = opStatus === 'Non-Operational' ? (parseFloat(document.getElementById('stNonOpHrsInput').value) || 0) : 0;
+      const demandKg = parseFloat(document.getElementById('stDemandInput').value) || 0;
+      const opFrom = document.getElementById('stFromTimeInput').value || '06:00';
+      const opTo = document.getElementById('stToTimeInput').value || '06:00';
+      const lat = parseFloat(document.getElementById('stLatInput').value);
+      const lng = parseFloat(document.getElementById('stLngInput').value);
+
+      if (!name || isNaN(lat) || isNaN(lng)) {
+        alert('Enter Station Name, Type, Latitude, and Longitude.');
+        return;
+      }
+      const obj = { name, type, opStatus, nonOpHrs, demandKg, opFrom, opTo, lat, lng };
+      if (editStationIdx !== null) {
+        state.stations[editStationIdx] = obj;
+        editStationIdx = null;
+      } else {
+        state.stations.push(obj);
+      }
+      cancelEditStation();
+      saveDb();
+    }
+
+    function editMasterStation(i) {
+      const s = state.stations[i];
+      editStationIdx = i;
+      document.getElementById('stNameInput').value = s.name;
+      document.getElementById('stTypeInput').value = s.type;
+      document.getElementById('stOpStatusInput').value = s.opStatus || 'Operational';
+      document.getElementById('stNonOpHrsInput').value = s.nonOpHrs || 0;
+      toggleNonOpHoursField();
+      document.getElementById('stDemandInput').value = s.demandKg || 0;
+      document.getElementById('stFromTimeInput').value = s.opFrom || '06:00';
+      document.getElementById('stToTimeInput').value = s.opTo || '06:00';
+      document.getElementById('stLatInput').value = s.lat;
+      document.getElementById('stLngInput').value = s.lng;
+      document.getElementById('btnSaveStation').textContent = 'Update Station';
+    }
+
+    function cancelEditStation() {
+      editStationIdx = null;
+      document.getElementById('stNameInput').value = '';
+      document.getElementById('stOpStatusInput').value = 'Operational';
+      document.getElementById('stNonOpHrsInput').value = '0';
+      toggleNonOpHoursField();
+      document.getElementById('stDemandInput').value = '';
+      document.getElementById('stFromTimeInput').value = '06:00';
+      document.getElementById('stToTimeInput').value = '06:00';
+      document.getElementById('stLatInput').value = '';
+      document.getElementById('stLngInput').value = '';
+      document.getElementById('btnSaveStation').textContent = '+ Add Station';
+    }
+
+    function deleteMasterStation(i) {
+      if (!confirm('Delete this station from master data?')) return;
+      state.stations.splice(i, 1);
+      saveDb();
+    }
+
+    function fillCurrentGpsToStationInputs() {
+      document.getElementById('stLatInput').value = currentGps.lat.toFixed(6);
+      document.getElementById('stLngInput').value = currentGps.lng.toFixed(6);
+    }
+
+    function saveMasterVehicle() {
+      const number = document.getElementById('vehNumInput').value.trim().toUpperCase();
+      const category = document.getElementById('vehCatInput').value;
+      const active = document.getElementById('vehActiveInput').value === 'true';
+      if (!number) { alert('Enter Vehicle Number.'); return; }
+      if (editVehicleIdx !== null) {
+        state.vehicles[editVehicleIdx] = { number, category, active };
+      } else {
+        state.vehicles.push({ number, category, active });
+      }
+      cancelEditVehicle();
+      saveDb();
+    }
+
+    function editMasterVehicle(i) {
+      const v = state.vehicles[i];
+      editVehicleIdx = i;
+      document.getElementById('vehNumInput').value = v.number;
+      document.getElementById('vehCatInput').value = v.category;
+      document.getElementById('vehActiveInput').value = String(v.active);
+      document.getElementById('btnSaveVehicle').textContent = 'Update Vehicle';
+    }
+
+    function cancelEditVehicle() {
+      editVehicleIdx = null;
+      document.getElementById('vehNumInput').value = '';
+      document.getElementById('btnSaveVehicle').textContent = '+ Add Vehicle';
+    }
+
+    function deleteMasterVehicle(i) {
+      if (!confirm('Delete this vehicle from master data?')) return;
+      state.vehicles.splice(i, 1);
+      saveDb();
+    }
+
+    function saveCredential() {
+      const name = document.getElementById('credNameInput').value.trim();
+      const userId = document.getElementById('credIdInput').value.trim();
+      const password = document.getElementById('credPassInput').value.trim();
+      const role = document.getElementById('credRoleInput').value;
+      if (!name || !userId || !password) { alert('Enter Name, User ID / Email, and Password.'); return; }
+      if (editCredIdx !== null) {
+        state.credentials[editCredIdx] = { name, userId, password, role };
+      } else {
+        state.credentials.push({ name, userId, password, role });
+      }
+      cancelEditCred();
+      saveDb();
+    }
+
+    function editCredential(i) {
+      const c = state.credentials[i];
+      editCredIdx = i;
+      document.getElementById('credNameInput').value = c.name;
+      document.getElementById('credIdInput').value = c.userId;
+      document.getElementById('credPassInput').value = c.password;
+      document.getElementById('credRoleInput').value = c.role;
+      document.getElementById('btnSaveCred').textContent = 'Update Credential';
+    }
+
+    function cancelEditCred() {
+      editCredIdx = null;
+      document.getElementById('credNameInput').value = '';
+      document.getElementById('credIdInput').value = '';
+      document.getElementById('credPassInput').value = '';
+      document.getElementById('btnSaveCred').textContent = '+ Add Credential';
+    }
+
+    function deleteCredential(i) {
+      if (state.credentials.length <= 1) { alert('At least one credential must remain.'); return; }
+      if (!confirm('Delete this user credential?')) return;
+      state.credentials.splice(i, 1);
+      saveDb();
+    }
+
+    /********************************************************************
+     * 13. DEMO FLEET SCENARIO LOADER (POPULATES ALL 6 STAGES & RECONCILIATION)
+     ********************************************************************/
+    function loadDemoScenario() {
+      const dt = getSystemDateTimeIST();
+      state.fillingLogs = [
+        {
+          id: 'MS_DEMO_1',
+          tripLabel: `UK04CC0755 (${dt.shortStamp})`,
+          opDate: dt.opDate,
+          station: 'Rudrapur Mother Station',
+          recommendedPlanSummary: 'Clubbed: Haldwani DBS-1 + Kathgodam DBS-2',
+          targetDbs1: 'Haldwani DBS-1',
+          targetDbs2: 'Kathgodam DBS-2',
+          plannedQty1: 300,
+          plannedQty2: 310,
+          hasDeviation: false,
+          deviationDetails: 'No Deviation (Clubbed: Haldwani DBS-1 + Kathgodam DBS-2)',
+          vehicle: 'UK04CC0755',
+          submittedBy: 'ms.rudrapur@hpcl.in',
+          stationInTime: dt.fullStamp,
+          arrivalOdometerKm: 84510,
+          fillingStartTime: dt.fullStamp,
+          initialPressureBar: 36,
+          initialMfm: 12000,
+          fillingEndTime: dt.fullStamp,
+          finalPressureBar: 242,
+          finalMfm: 12610,
+          fillingChallanPhoto: null,
+          filledQtyKg: 610,
+          status: 'In_Transit',
+          verification: 'Pending'
+        },
+        {
+          id: 'MS_DEMO_2',
+          tripLabel: `UP25JT2726 (${dt.shortStamp})`,
+          opDate: dt.opDate,
+          station: 'Rudrapur Mother Station',
+          recommendedPlanSummary: 'Clubbed: Haldwani DBS-1 + Kathgodam DBS-2',
+          targetDbs1: 'Kathgodam DBS-2',
+          targetDbs2: null,
+          plannedQty1: null,
+          plannedQty2: null,
+          hasDeviation: true,
+          deviationDetails: 'Deviated from [Clubbed: Haldwani DBS-1 + Kathgodam DBS-2] to [Single: Kathgodam DBS-2] — Reason: Full load requested by Kathgodam DBS-2',
+          vehicle: 'UP25JT2726',
+          submittedBy: 'ms.rudrapur@hpcl.in',
+          stationInTime: dt.fullStamp,
+          arrivalOdometerKm: 62300,
+          fillingStartTime: dt.fullStamp,
+          initialPressureBar: 40,
+          initialMfm: 9100,
+          fillingEndTime: dt.fullStamp,
+          finalPressureBar: 238,
+          finalMfm: 9680,
+          fillingChallanPhoto: null,
+          filledQtyKg: 580,
+          status: 'In_Transit',
+          verification: 'Pending'
+        },
+        {
+          id: 'MS_DEMO_3',
+          tripLabel: `HR38AD3678 (${dt.shortStamp})`,
+          opDate: dt.opDate,
+          station: 'Bijnor Mother Station',
+          recommendedPlanSummary: 'Single: Dhampur DBS-3',
+          targetDbs1: 'Dhampur DBS-3',
+          targetDbs2: null,
+          plannedQty1: null,
+          plannedQty2: null,
+          hasDeviation: false,
+          deviationDetails: 'No Deviation (Single: Dhampur DBS-3)',
+          vehicle: 'HR38AD3678',
+          submittedBy: 'ms.rudrapur@hpcl.in',
+          stationInTime: dt.fullStamp,
+          arrivalOdometerKm: 41200,
+          fillingStartTime: dt.fullStamp,
+          initialPressureBar: 35,
+          initialMfm: 15100,
+          fillingEndTime: dt.fullStamp,
+          finalPressureBar: 240,
+          finalMfm: 15640,
+          fillingChallanPhoto: null,
+          filledQtyKg: 540,
+          status: 'In_Transit',
+          verification: 'Approved'
+        },
+        {
+          id: 'MS_DEMO_4',
+          tripLabel: `HR38AC7453 (${dt.shortStamp})`,
+          opDate: dt.opDate,
+          station: 'Rudrapur Mother Station',
+          recommendedPlanSummary: 'Single: Kamaluaganja DBS-3',
+          targetDbs1: 'Kamaluaganja DBS-3',
+          targetDbs2: null,
+          plannedQty1: null,
+          plannedQty2: null,
+          hasDeviation: false,
+          deviationDetails: 'No Deviation',
+          vehicle: 'HR38AC7453',
+          submittedBy: 'ms.rudrapur@hpcl.in',
+          stationInTime: dt.fullStamp,
+          arrivalOdometerKm: 55120,
+          fillingStartTime: dt.fullStamp,
+          initialPressureBar: 38,
+          initialMfm: 18200,
+          fillingEndTime: null,
+          finalPressureBar: null,
+          finalMfm: null,
+          fillingChallanPhoto: null,
+          filledQtyKg: null,
+          status: 'Phase1_In_Progress',
+          verification: 'Pending'
+        },
+        {
+          id: 'MS_DEMO_5',
+          tripLabel: `HR38AC7698 (${dt.shortStamp})`,
+          opDate: dt.opDate,
+          station: 'Bijnor Mother Station',
+          recommendedPlanSummary: null,
+          targetDbs1: null,
+          targetDbs2: null,
+          plannedQty1: null,
+          plannedQty2: null,
+          hasDeviation: false,
+          deviationDetails: 'None',
+          vehicle: 'HR38AC7698',
+          submittedBy: 'driver.dbs@hpcl.in',
+          stationInTime: dt.fullStamp,
+          arrivalOdometerKm: 73400,
+          fillingStartTime: null,
+          initialPressureBar: null,
+          initialMfm: null,
+          fillingEndTime: null,
+          finalPressureBar: null,
+          finalMfm: null,
+          fillingChallanPhoto: null,
+          filledQtyKg: null,
+          status: 'Arrived_At_MS',
+          verification: 'Pending'
+        }
+      ];
+
+      state.unloadingLogs = [
+        // UK04CC0755 finished 1st drop at Haldwani DBS-1 (295 Kg unloaded -> 315 Kg remaining for Kathgodam DBS-2)
+        {
+          id: 'UNL_DEMO_1',
+          parentTripId: 'MS_DEMO_1',
+          tripLabel: `UK04CC0755 (${dt.shortStamp})`,
+          opDate: dt.opDate,
+          station: 'Haldwani DBS-1',
+          vehicle: 'UK04CC0755',
+          submittedBy: 'driver.dbs@hpcl.in',
+          stationInTime: dt.fullStamp,
+          arrivalOdometerKm: 84566,
+          unloadingStartTime: dt.fullStamp,
+          initialPressureBar: 238,
+          initialMfm: 5100,
+          unloadingEndTime: dt.fullStamp,
+          finalPressureBar: 122,
+          finalMfm: 5395,
+          unloadingChallanPhoto: null,
+          unloadedQtyKg: 295,
+          status: 'Completed',
+          verification: 'Pending'
+        },
+        // UP25JT2726 currently under unloading at Kathgodam DBS-2
+        {
+          id: 'UNL_DEMO_2',
+          parentTripId: 'MS_DEMO_2',
+          tripLabel: `UP25JT2726 (${dt.shortStamp})`,
+          opDate: dt.opDate,
+          station: 'Kathgodam DBS-2',
+          vehicle: 'UP25JT2726',
+          submittedBy: 'driver.dbs@hpcl.in',
+          stationInTime: dt.fullStamp,
+          arrivalOdometerKm: 62368,
+          unloadingStartTime: dt.fullStamp,
+          initialPressureBar: 235,
+          initialMfm: 7400,
+          unloadingEndTime: null,
+          finalPressureBar: null,
+          finalMfm: null,
+          unloadingChallanPhoto: null,
+          unloadedQtyKg: null,
+          status: 'Phase1_In_Progress',
+          verification: 'Pending'
+        },
+        // HR38AD3678 arrived at Kamaluaganja DBS-3 and waiting for unloading
+        {
+          id: 'UNL_DEMO_3',
+          parentTripId: 'MS_DEMO_3',
+          tripLabel: `HR38AD3678 (${dt.shortStamp})`,
+          opDate: dt.opDate,
+          station: 'Kamaluaganja DBS-3',
+          vehicle: 'HR38AD3678',
+          submittedBy: 'driver.dbs@hpcl.in',
+          stationInTime: dt.fullStamp,
+          arrivalOdometerKm: 41262,
+          unloadingStartTime: null,
+          initialPressureBar: null,
+          initialMfm: null,
+          unloadingEndTime: null,
+          finalPressureBar: null,
+          finalMfm: null,
+          unloadingChallanPhoto: null,
+          unloadedQtyKg: null,
+          status: 'Arrived_At_DBS',
+          verification: 'Pending'
+        }
+      ];
+
+      saveDb();
+      alert('Demo Fleet Scenario loaded across all stages and reconciliation tables!');
+    }
+
+    /********************************************************************
+     * 14. RENDER ALL UI ELEMENTS & EXCEL EXPORT
+     ********************************************************************/
+    function renderAll() {
+      const dt = getSystemDateTimeIST();
+      const cm = state.commonMaster;
+      document.getElementById('cmDayPctInput').value = cm.dayDemandPct;
+      document.getElementById('cmNightPctInput').value = cm.nightDemandPct;
+      document.getElementById('cmHaltThresholdHrsInput').value = cm.haltThresholdHrs;
+      document.getElementById('cmUrgentWindowHrsInput').value = cm.urgentWindowHrs;
+      document.getElementById('cmTentativeQtyInput').value = cm.tentativePartialQtyKg;
+      document.getElementById('cmClubRadiusKmInput').value = cm.clubRadiusKm;
+      if (state.cloudConfig && state.cloudConfig.webhookUrl) {
+        document.getElementById('cloudWebhookUrlInput').value = state.cloudConfig.webhookUrl;
+      }
+      updateCloudSyncBadge();
+
+      // Override dropdowns
+      const dbsList = state.stations.filter(s => s.type === 'DBS' || s.type === 'DCU');
+      const prev1 = document.getElementById('msPrimaryStationOverride').value;
+      const prev2 = document.getElementById('msSecondStationOverride').value;
+      document.getElementById('msPrimaryStationOverride').innerHTML = dbsList
+        .map(s => `<option value="${s.name}">${s.name} (${s.type})</option>`).join('');
+      document.getElementById('msSecondStationOverride').innerHTML = dbsList
+        .map(s => `<option value="${s.name}">${s.name} (${s.type})</option>`).join('');
+      if (prev1) document.getElementById('msPrimaryStationOverride').value = prev1;
+      if (prev2) document.getElementById('msSecondStationOverride').value = prev2;
+      document.getElementById('msTentativeQtyOverride').value = cm.tentativePartialQtyKg;
+
+      // Page 5 Arrival Dropdowns
+      toggleArrivalTripOrVehicle();
+      const activeVehs = state.vehicles.filter(v => v.active);
+      document.getElementById('arrMsVehicleSelect').innerHTML = activeVehs
+        .map(v => `<option value="${v.number}">${v.number} (${v.category})</option>`).join('');
+
+      const inTransit = state.fillingLogs.filter(f => f.status === 'In_Transit');
+      document.getElementById('arrDbsTripSelect').innerHTML = inTransit.length
+        ? inTransit.map(t => {
+            const rem = getCascadeRemainingBalance(t);
+            const targetTxt = t.targetDbs2
+              ? `Drop 1: ${t.targetDbs1} | Drop 2: ${t.targetDbs2}`
+              : `Target: ${t.targetDbs1 || 'DBS'}`;
+            return `<option value="${t.id}">${t.tripLabel} | Filled: ${t.filledQtyKg} Kg | Rem: ${rem} Kg | ${targetTxt}</option>`;
+          }).join('')
+        : `<option value="">-- No Active In-Transit Cascades / कोई सक्रिय ट्रिप नहीं --</option>`;
+
+      // Recent Arrivals Table on Page 5
+      const allArrivals = [
+        ...state.fillingLogs.map(f => ({ time: f.stationInTime, station: f.station, vehicle: f.vehicle, trip: f.tripLabel, odo: f.arrivalOdometerKm, status: f.status })),
+        ...state.unloadingLogs.map(u => ({ time: u.stationInTime, station: u.station, vehicle: u.vehicle, trip: u.tripLabel, odo: u.arrivalOdometerKm, status: u.status }))
+      ].filter(a => a.time);
+      document.getElementById('arrivedCountBadge').textContent = `${allArrivals.length} Arrivals Logged`;
+      document.getElementById('recentArrivalsTableBody').innerHTML = allArrivals.length
+        ? allArrivals.slice(0, 10).map(a => `
+          <tr>
+            <td><strong>${a.time}</strong></td>
+            <td>${a.station}</td>
+            <td><strong>${a.vehicle}</strong></td>
+            <td>${a.trip}</td>
+            <td><strong>${a.odo} KM</strong></td>
+            <td><span class="status-pill st-arrived">${a.status}</span></td>
+          </tr>
+        `).join('')
+        : `<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">No arrival records logged yet.</td></tr>`;
+
+      // Page 3 Mother Station Priority Dispatch Plan
+      const msMatch = findNearestStation(currentGps.lat, currentGps.lng, ['MS']);
+      if (msMatch.station) {
+        const plan = computeDispatchPlan(msMatch.station);
+        document.getElementById('prioOriginMsName').textContent = msMatch.station.name;
+        document.getElementById('prioClubRadiusLbl').textContent = `${plan.maxClubRadiusKm} KM (Max 20 KM)`;
+        document.getElementById('prioBifurcationInfo').textContent = `${cm.dayDemandPct}% (06:00–22:00) / ${cm.nightDemandPct}% Night`;
+
+        if (plan.primary) {
+          const p1 = plan.primary;
+          const p2 = plan.clubbedSecond;
+          if (!document.getElementById('msPrimaryStationOverride').value) {
+            document.getElementById('msPrimaryStationOverride').value = p1.station.name;
+          }
+
+          if (p2) {
+            if (!document.getElementById('msSecondStationOverride').value) {
+              document.getElementById('msSecondStationOverride').value = p2.station.name;
+            }
+            document.getElementById('prioBadgeTag').textContent = `ADVISORY 2-STATION PARTIAL UNLOAD PLAN (WITHIN ${plan.maxClubRadiusKm} KM MAX)`;
+            document.getElementById('prioTopStationName').textContent =
+              `1st Drop: ${p1.station.name} (~${plan.tentativeQty} Kg)  +  2nd Drop: ${p2.station.name} (~${plan.tentativeQty} Kg) [${plan.clubbedDistKm} KM apart]`;
+            document.getElementById('prioMetricsGrid').innerHTML = `
+              <div class="priority-metric">1st Station Adjusted Demand:<br><strong>${p1.effDemand} Kg/Day</strong> (Halt: ~${p1.expectedHaltHrs}h)</div>
+              <div class="priority-metric">1st Station Deficit:<br><strong style="color:#fde047;">${p1.deficitKg} Kg</strong> (${p1.distKm} km)</div>
+              <div class="priority-metric">2nd Clubbed Station (≤ ${plan.maxClubRadiusKm} KM):<br><strong>${p2.station.name}</strong> (${plan.clubbedDistKm} km apart)</div>
+              <div class="priority-metric">2nd Station Deficit:<br><strong style="color:#fde047;">${p2.deficitKg} Kg</strong> (Urgent ≤ ${plan.urgentWindowHrs}h)</div>
+            `;
+            document.getElementById('prioRunnerUpList').innerHTML =
+              `<div class="clubbed-box"><strong>Non-Mandatory Recommendation:</strong> ${p1.station.name} expected halt (${p1.expectedHaltHrs}h) > ${plan.haltThresholdHrs}h and ${p2.station.name} is ${plan.clubbedDistKm} KM away (within max ${plan.maxClubRadiusKm} KM). Operator may dispatch to 1 station or override; deviations are logged automatically.</div>`;
+          } else {
+            document.getElementById('prioBadgeTag').textContent = `ADVISORY SINGLE-STATION DISPATCH (NON-MANDATORY)`;
+            document.getElementById('prioTopStationName').textContent = `Recommended: ${p1.station.name} (${p1.station.type})`;
+            document.getElementById('prioMetricsGrid').innerHTML = `
+              <div class="priority-metric">Effective Adjusted Demand:<br><strong>${p1.effDemand} Kg/Day</strong> (Base: ${p1.baseDemand} Kg)</div>
+              <div class="priority-metric">Supplied / Allocated Today:<br><strong>${p1.totalSupplied} Kg</strong></div>
+              <div class="priority-metric">Remaining Deficit:<br><strong style="color:#fde047;">${p1.deficitKg} Kg</strong></div>
+              <div class="priority-metric">Distance & Expected Halt:<br><strong>${p1.distKm} km (~${p1.expectedHaltHrs}h halt)</strong></div>
+            `;
+            const runners = plan.allRanked.slice(1, 4).map((r, idx) =>
+              `#${idx + 2}: <strong>${r.station.name}</strong> [${r.isNonOp ? `Non-Op ${r.nonOpHrs}h` : 'Op'}] (Deficit: ${r.deficitKg} Kg, ${r.distKm} km)`
+            ).join('  |  ');
+            document.getElementById('prioRunnerUpList').innerHTML = runners ? `Other Stations: ${runners}` : '';
+          }
+        }
+      }
+
+      // Page 3 MS Dropdowns
+      const msArrivedList = state.fillingLogs.filter(f => f.status === 'Arrived_At_MS');
+      const msPhase1List = state.fillingLogs.filter(f => f.status === 'Phase1_In_Progress');
+      document.getElementById('msDraftBadge').textContent = `${msArrivedList.length} Arrived | ${msPhase1List.length} Filling`;
+
+      document.getElementById('msPhase1ArrivedSelect').innerHTML = msArrivedList.length
+        ? msArrivedList.map(f => `<option value="${f.id}">${f.vehicle} @ ${f.station} (In-Time: ${f.stationInTime} | Odo: ${f.arrivalOdometerKm} KM)</option>`).join('')
+        : `<option value="">-- Record Arrival on Page 5 First --</option>`;
+      updateMsPhase1Preview();
+
+      document.getElementById('msPhase2Select').innerHTML = msPhase1List.length
+        ? msPhase1List.map(f => `<option value="${f.id}">${f.vehicle} @ ${f.station} (Start: ${f.fillingStartTime})</option>`).join('')
+        : `<option value="">-- No Filling Currently In Progress --</option>`;
+      updateMsPhase2Preview();
+
+      // Page 4 DBS Dropdowns
+      const dbsArrivedList = state.unloadingLogs.filter(u => u.status === 'Arrived_At_DBS');
+      const dbsPhase1List = state.unloadingLogs.filter(u => u.status === 'Phase1_In_Progress');
+      document.getElementById('dbsDraftBadge').textContent = `${dbsArrivedList.length} Arrived | ${dbsPhase1List.length} Unloading`;
+
+      document.getElementById('dbsPhase1ArrivedSelect').innerHTML = dbsArrivedList.length
+        ? dbsArrivedList.map(u => `<option value="${u.id}">${u.vehicle} @ ${u.station} (In-Time: ${u.stationInTime} | Odo: ${u.arrivalOdometerKm} KM)</option>`).join('')
+        : `<option value="">-- Record Arrival on Page 5 First --</option>`;
+      updateDbsPhase1Preview();
+
+      document.getElementById('dbsPhase2Select').innerHTML = dbsPhase1List.length
+        ? dbsPhase1List.map(u => `<option value="${u.id}">${u.vehicle} @ ${u.station} (Start: ${u.unloadingStartTime})</option>`).join('')
+        : `<option value="">-- No Unloading Currently In Progress --</option>`;
+      updateDbsPhase2Preview();
+
+      // =========================================================================
+      // PAGE 1: DEDICATED FLEET / CASCADE RECONCILIATION & VARIANCE DASHBOARD
+      // =========================================================================
+      const completedFillsToday = state.fillingLogs.filter(f => f.opDate === dt.opDate && (f.status === 'In_Transit' || f.status === 'Completed'));
+      const completedUnloadsToday = state.unloadingLogs.filter(u => u.opDate === dt.opDate && u.status === 'Completed');
+
+      const totalLoadedKg = completedFillsToday.reduce((s, f) => s + Number(f.filledQtyKg || 0), 0);
+      const totalUnloadedKg = completedUnloadsToday.reduce((s, u) => s + Number(u.unloadedQtyKg || 0), 0);
+      const uniqueLoadedVehicles = new Set(completedFillsToday.map(f => f.vehicle)).size;
+      const uniqueUnloadedVehicles = new Set(completedUnloadsToday.map(u => u.vehicle)).size;
+
+      const totalEffectiveDemand = dbsList.reduce((s, d) => s + getEffectiveAdjustedDemand(d), 0);
+      const pctDispatched = totalEffectiveDemand > 0 ? ((totalLoadedKg / totalEffectiveDemand) * 100).toFixed(1) : '0.0';
+      const pctUnloaded = totalEffectiveDemand > 0 ? ((totalUnloadedKg / totalEffectiveDemand) * 100).toFixed(1) : '0.0';
+      const transitOrVarianceKg = Number((totalLoadedKg - totalUnloadedKg).toFixed(2));
+
+      document.getElementById('kpiTotalLoadedKg').textContent = `${totalLoadedKg.toFixed(1)} Kg`;
+      document.getElementById('kpiLoadedVehiclesSub').textContent = `${uniqueLoadedVehicles} Vehicle(s) Dispatched (${completedFillsToday.length} Trips)`;
+      document.getElementById('kpiTotalUnloadedKg').textContent = `${totalUnloadedKg.toFixed(1)} Kg`;
+      document.getElementById('kpiUnloadedVehiclesSub').textContent = `${uniqueUnloadedVehicles} Vehicle(s) Unloaded (${completedUnloadsToday.length} Drops)`;
+      document.getElementById('kpiPctDispatched').textContent = `${pctDispatched}%`;
+      document.getElementById('kpiDemandBasisSub').textContent = `Against ${totalEffectiveDemand} Kg Effective Demand`;
+      document.getElementById('kpiPctUnloaded').textContent = `${pctUnloaded}%`;
+      document.getElementById('kpiTransitVarianceSub').textContent = `In-Transit / Variance: ${transitOrVarianceKg} Kg`;
+
+      // Render 6-Stage Clickable Vehicle Status Cards
+      const stages = computeLiveFleetStages();
+      const stageList = Object.values(stages);
+      document.getElementById('fleetStatusGrid').innerHTML = stageList.map(st => `
+        <div class="fleet-stage-card ${selectedDrilldownStage === st.key ? 'selected' : ''}" data-stage="${st.key}" onclick="openStageDrilldown('${st.key}')">
+          <div class="fleet-stage-label">${st.label}</div>
+          <div class="fleet-stage-count">${st.items.length}</div>
+          <div class="fleet-stage-hint">Click to view Vehicle–MS–DBS ▸</div>
+        </div>
+      `).join('');
+
+      if (selectedDrilldownStage && stages[selectedDrilldownStage]) {
+        openStageDrilldown(selectedDrilldownStage);
+      }
+
+      // Render Trip-by-Trip Reconciliation Table
+      const reconRows = state.fillingLogs.filter(f => f.status !== 'Arrived_At_MS');
+      document.getElementById('tripReconTableBody').innerHTML = reconRows.length
+        ? reconRows.map(f => {
+            const drops = state.unloadingLogs.filter(u => u.parentTripId === f.id && u.status === 'Completed');
+            const unloadedSum = drops.reduce((s, d) => s + Number(d.unloadedQtyKg || 0), 0);
+            const filledVal = Number(f.filledQtyKg || 0);
+            const variance = Number((filledVal - unloadedSum).toFixed(2));
+            const dbsRoute = drops.length
+              ? drops.map(d => `${d.station} (${d.unloadedQtyKg} Kg)`).join(' + ')
+              : (f.targetDbs2 ? `${f.targetDbs1} + ${f.targetDbs2} (Planned)` : (f.targetDbs1 || 'Pending'));
+            const devPill = f.hasDeviation
+              ? `<span class="status-pill st-deviation">⚠ Deviated</span>`
+              : `<span class="status-pill st-completed">Followed</span>`;
+
+            return `<tr>
+              <td>${f.opDate}</td>
+              <td><strong>${f.tripLabel}</strong></td>
+              <td><strong>${f.vehicle}</strong> – ${f.station} – ${dbsRoute}</td>
+              <td><strong>${filledVal} Kg</strong></td>
+              <td><strong>${unloadedSum.toFixed(2)} Kg</strong></td>
+              <td style="font-weight:700; color:${f.status === 'Completed' && Math.abs(variance) > 15 ? 'var(--danger)' : 'var(--hp-navy)'};">
+                ${variance} Kg
+              </td>
+              <td>${devPill}</td>
+              <td><span class="status-pill ${f.status === 'Completed' ? 'st-completed' : 'st-transit'}">${f.status}</span></td>
+            </tr>`;
+          }).join('')
+        : `<tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:18px;">No trips logged yet. Click "+ Load Demo Fleet Data" in the banner above to test.</td></tr>`;
+
+      // Pending Challan & Deviation Approval Queue
+      const pendFills = state.fillingLogs.filter(f => (f.status === 'In_Transit' || f.status === 'Completed') && f.verification === 'Pending');
+      const pendUnls = state.unloadingLogs.filter(u => u.status === 'Completed' && u.verification === 'Pending');
+      document.getElementById('adminPendingBadge').textContent = `${pendFills.length + pendUnls.length} Pending Approval`;
+
+      const verifyHtml = [];
+      pendFills.forEach(f => {
+        const targetLabel = f.targetDbs2 ? `${f.targetDbs1} + ${f.targetDbs2}` : (f.targetDbs1 || '');
+        const devBadge = f.hasDeviation
+          ? `<span class="status-pill st-deviation">⚠ Deviation Logged</span>`
+          : `<span class="status-pill st-completed">Matched Plan</span>`;
+        verifyHtml.push(`
+          <div class="verify-card">
+            <div>
+              <span class="status-pill st-progress">MS Filling (${targetLabel})</span>
+              ${devBadge}
+              <h4 style="margin:6px 0 4px;">${f.tripLabel} — ${f.station}</h4>
+              <p style="font-size:12px;">
+                Arrival Odometer: <strong>${f.arrivalOdometerKm} KM</strong> |
+                Pressure: <strong>${f.initialPressureBar} → ${f.finalPressureBar} Bar</strong> |
+                MFM: <strong>${f.initialMfm} → ${f.finalMfm} Kg</strong> |
+                <strong>Filled: ${f.filledQtyKg} Kg</strong>
+              </p>
+              <p style="font-size:11.5px; color:${f.hasDeviation ? '#c2410c' : 'var(--text-muted)'}; margin-top:4px; font-weight:${f.hasDeviation ? '700' : '400'};">
+                Recommendation Audit: ${f.deviationDetails || 'None'}
+              </p>
+              <p style="font-size:11px; color:var(--text-muted); margin-top:3px;">
+                <strong>In-Time:</strong> ${f.stationInTime} | <strong>Fill Start:</strong> ${f.fillingStartTime} | <strong>Fill End:</strong> ${f.fillingEndTime}
+              </p>
+            </div>
+            <div class="thumb-pair">
+              <div class="thumb-item">${f.fillingChallanPhoto ? `<img src="${f.fillingChallanPhoto}" />` : 'No Photo / Purged'}<div>Filling Challan</div></div>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-success btn-sm" onclick="decideLog('FILL','${f.id}','Approved')">Approve</button>
+              <button class="btn btn-red btn-sm" onclick="decideLog('FILL','${f.id}','Rejected')">Reject</button>
+            </div>
+          </div>
+        `);
+      });
+
+      pendUnls.forEach(u => {
+        const parentTrip = state.fillingLogs.find(f => f.id === u.parentTripId);
+        const devNote = (parentTrip && parentTrip.hasDeviation)
+          ? `<span class="status-pill st-deviation">Parent Trip Deviation</span>`
+          : '';
+        verifyHtml.push(`
+          <div class="verify-card">
+            <div>
+              <span class="status-pill st-transit">DBS / DCU Unloading</span>
+              ${devNote}
+              <h4 style="margin:6px 0 4px;">${u.vehicle} @ ${u.station} (${u.tripLabel})</h4>
+              <p style="font-size:12px;">
+                Arrival Odometer: <strong>${u.arrivalOdometerKm} KM</strong> |
+                Pressure: <strong>${u.initialPressureBar} → ${u.finalPressureBar} Bar</strong> |
+                MFM: <strong>${u.initialMfm} → ${u.finalMfm} Kg</strong> |
+                <strong>Unloaded: ${u.unloadedQtyKg} Kg</strong>
+              </p>
+              <p style="font-size:11px; color:var(--text-muted); margin-top:4px;">
+                <strong>In-Time:</strong> ${u.stationInTime} | <strong>Unload Start:</strong> ${u.unloadingStartTime} | <strong>Unload End:</strong> ${u.unloadingEndTime}
+              </p>
+            </div>
+            <div class="thumb-pair">
+              <div class="thumb-item">${u.unloadingChallanPhoto ? `<img src="${u.unloadingChallanPhoto}" />` : 'No Photo / Purged'}<div>Unloading Challan</div></div>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-success btn-sm" onclick="decideLog('UNL','${u.id}','Approved')">Approve</button>
+              <button class="btn btn-red btn-sm" onclick="decideLog('UNL','${u.id}','Rejected')">Reject</button>
+            </div>
+          </div>
+        `);
+      });
+
+      document.getElementById('adminVerifyList').innerHTML = verifyHtml.length
+        ? verifyHtml.join('')
+        : `<p style="text-align:center; padding:24px; color:var(--text-muted);">No pending logs waiting for approval.</p>`;
+
+      // Master Stations Table
+      document.getElementById('masterStationsTableBody').innerHTML = state.stations.map((s, i) => {
+        const effDem = getEffectiveAdjustedDemand(s);
+        const isNonOp = s.opStatus === 'Non-Operational';
+        return `<tr>
+          <td><strong>${s.name}</strong></td>
+          <td>${s.type}</td>
+          <td><span class="status-pill ${isNonOp ? 'st-rejected' : 'st-completed'}">${s.opStatus || 'Operational'}</span></td>
+          <td>${isNonOp ? `<strong>${s.nonOpHrs} hrs</strong>` : '-'}</td>
+          <td>${s.demandKg || 0} Kg</td>
+          <td><strong>${effDem} Kg</strong></td>
+          <td>${s.opFrom || '06:00'} → ${s.opTo || '06:00'}</td>
+          <td>${Number(s.lat).toFixed(4)}, ${Number(s.lng).toFixed(4)}</td>
+          <td style="display:flex; gap:6px;">
+            <button class="btn btn-outline btn-sm" onclick="editMasterStation(${i})">Edit</button>
+            <button class="btn btn-red btn-sm" onclick="deleteMasterStation(${i})">Delete</button>
+          </td>
+        </tr>`;
+      }).join('');
+
+      // Master Vehicles Table
+      document.getElementById('masterVehiclesTableBody').innerHTML = state.vehicles.map((v, i) => `
+        <tr>
+          <td><strong>${v.number}</strong></td>
+          <td>${v.category}</td>
+          <td><span class="status-pill ${v.active ? 'st-completed' : 'st-rejected'}">${v.active ? 'Active' : 'Inactive'}</span></td>
+          <td style="display:flex; gap:6px;">
+            <button class="btn btn-outline btn-sm" onclick="editMasterVehicle(${i})">Edit</button>
+            <button class="btn btn-red btn-sm" onclick="deleteMasterVehicle(${i})">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+
+      // Credentials Table (Masked unless toggled)
+      document.getElementById('credentialsTableBody').innerHTML = state.credentials.map((c, i) => `
+        <tr>
+          <td><strong>${c.name}</strong></td>
+          <td>${c.userId}</td>
+          <td><code>${showPlainPasswords ? c.password : '••••••••'}</code></td>
+          <td><span class="status-pill st-progress">${c.role}</span></td>
+          <td style="display:flex; gap:6px;">
+            <button class="btn btn-outline btn-sm" onclick="editCredential(${i})">Edit</button>
+            <button class="btn btn-red btn-sm" onclick="deleteCredential(${i})">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function exportMasterAndLogsExcel() {
+      if (typeof XLSX === 'undefined') {
+        const cleanFills = state.fillingLogs.map(({ fillingChallanPhoto, ...rest }) => rest);
+        const rows = cleanFills.length ? cleanFills : state.stations;
+        const headers = Object.keys(rows[0] || { Info: 'No data' });
+        const csvLines = [
+          headers.join(','),
+          ...rows.map(r => headers.map(h => '"' + String(r[h] ?? '').replace(/"/g, '""') + '"').join(','))
+        ];
+        const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `HPCL_NBGA_Reconciliation_${getSystemDateTimeIST().sysDate}.csv`;
+        link.click();
+        return;
+      }
+      const cleanFills = state.fillingLogs.map(({ fillingChallanPhoto, ...rest }) => rest);
+      const cleanUnloads = state.unloadingLogs.map(({ unloadingChallanPhoto, ...rest }) => rest);
+      const deviationsReport = state.fillingLogs.map(f => ({
+        Op_Date: f.opDate,
+        Trip_Label: f.tripLabel,
+        Vehicle: f.vehicle,
+        Mother_Station: f.station,
+        Recommended_Plan: f.recommendedPlanSummary || '',
+        Actual_Target: f.targetDbs2 ? `${f.targetDbs1} + ${f.targetDbs2}` : (f.targetDbs1 || ''),
+        Filled_Qty_Kg: f.filledQtyKg || 0,
+        Deviation_Flag: f.hasDeviation ? 'YES' : 'NO',
+        Deviation_Details: f.deviationDetails || 'None',
+        Verification: f.verification
+      }));
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(cleanFills), 'MS_Filling_Logs');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(cleanUnloads), 'DBS_DCU_Unloading_Logs');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(deviationsReport), 'Recommendation_Deviations');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.stations), 'Master_Stations');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.vehicles), 'Master_Vehicles');
+      XLSX.writeFile(wb, `HPCL_NBGA_Reconciliation_${getSystemDateTimeIST().sysDate}.xlsx`);
+    }
+
+    initCloudUrlFromQueryOrDefault();
+    toggleNonOpHoursField();
+    restoreSession();
+    renderAll();
+    if (state.cloudConfig && state.cloudConfig.webhookUrl) {
+      pullFromCloudSheet(true);
+    }
+  </script>
+</body>
+</html>
