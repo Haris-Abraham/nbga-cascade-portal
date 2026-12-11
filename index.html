@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HPCL — CNG Cascade Arrival, Filling, Reconciliation & Cloud Sync Portal (NB GA v15)</title>
+  <title>HPCL — CNG Cascade Arrival, Filling, Reconciliation & Cloud Sync Portal (NB GA v16)</title>
   <style>
     :root {
       --hp-navy: #002b5c;
@@ -751,6 +751,51 @@
           </div>
         </div>
 
+        <!-- B2. TRANSPORTER-WISE FLEET & TRIP SUMMARY (CLICK TO EXPAND VEHICLE-WISE DETAILS) -->
+        <h3 style="color:var(--hp-navy); margin:18px 0 10px; font-size:15px;">
+          Transporter-Wise Summary — Vehicles & Trips on Gas Day (Click Any Transporter Row / Count to View Vehicle-Wise Details)
+        </h3>
+        <div class="table-wrap" style="margin-bottom:14px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Transporter Name</th>
+                <th>Assigned Active Vehicles (Nos.)</th>
+                <th>Vehicles Operated Today (Nos.)</th>
+                <th>Total Trips on Day (Nos.)</th>
+                <th>Total Filled Qty Today (Kg)</th>
+                <th>Total Unloaded Qty Today (Kg)</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="transporterSummaryTableBody"></tbody>
+          </table>
+        </div>
+
+        <!-- TRANSPORTER VEHICLE-WISE DRILLDOWN PANEL -->
+        <div id="transporterDrilldownPanel" class="drilldown-panel hidden">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h4 id="transporterDrilldownTitle" style="color:var(--hp-navy); font-size:14.5px;">Transporter Vehicle-Wise Details</h4>
+            <button class="btn btn-outline btn-sm" onclick="closeTransporterDrilldown()">✕ Close</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Vehicle Number</th>
+                  <th>Category</th>
+                  <th>Trips Today (Nos.)</th>
+                  <th>MS → DBS/DCU Route(s) Today</th>
+                  <th>Total Filled (Kg)</th>
+                  <th>Total Unloaded (Kg)</th>
+                  <th>Current Live Stage</th>
+                </tr>
+              </thead>
+              <tbody id="transporterDrilldownTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
         <!-- C. TRIP-BY-TRIP MASS RECONCILIATION & VARIANCE TABLE -->
         <h3 style="color:var(--hp-navy); margin:18px 0 10px; font-size:15px;">
           C. Cascade Trip Mass Balance & Variance Reconciliation Table
@@ -933,10 +978,14 @@
           <h3 style="color:var(--hp-navy); margin-bottom:12px; font-size:15px;">
             C. Master Vehicles (LCV / HCV Cascades)
           </h3>
-          <div class="grid-3">
+          <div class="grid-4">
             <div class="form-group">
               <label>Vehicle Number</label>
               <input type="text" id="vehNumInput" class="form-control" placeholder="e.g. UK04CC0755" />
+            </div>
+            <div class="form-group">
+              <label>Transporter Name</label>
+              <input type="text" id="vehTransporterInput" class="form-control" placeholder="e.g. Kumaon Logistics" />
             </div>
             <div class="form-group">
               <label>Category</label>
@@ -962,6 +1011,7 @@
               <thead>
                 <tr>
                   <th>Vehicle Number</th>
+                  <th>Transporter Name</th>
                   <th>Category</th>
                   <th>Status</th>
                   <th>Edit / Delete</th>
@@ -1037,14 +1087,15 @@
   </footer>
 
   <script>
-    const DB_KEY = 'HPCL_NBGA_PORTAL_V15';
-    const SESSION_KEY = 'HPCL_NBGA_SESSION_V15';
+    const DB_KEY = 'HPCL_NBGA_PORTAL_V16';
+    const SESSION_KEY = 'HPCL_NBGA_SESSION_V16';
     let currentUser = null;
     let currentGps = { lat: 29.2183, lng: 79.5130 };
     let capturedPhotos = {};
     let activeCameraStream = null;
     let showPlainPasswords = false;
     let selectedDrilldownStage = null;
+    let selectedTransporterName = null;
 
     let editStationIdx = null;
     let editVehicleIdx = null;
@@ -1073,12 +1124,12 @@
         { name: 'Najibabad DCU-1', type: 'DCU', opStatus: 'Non-Operational', nonOpHrs: 4.5, demandKg: 2800, opFrom: '06:00', opTo: '06:00', lat: 29.610900, lng: 78.342800 }
       ],
       vehicles: [
-        { number: 'UK04CC0755', category: 'LCV', active: true },
-        { number: 'UP25JT2726', category: 'LCV', active: true },
-        { number: 'HR38AD3678', category: 'HCV', active: true },
-        { number: 'HR38AC7453', category: 'HCV', active: true },
-        { number: 'HR38AC7698', category: 'HCV', active: true },
-        { number: 'UP25HT4963', category: 'LCV', active: true }
+        { number: 'UK04CC0755', transporter: 'Kumaon Gas Carriers', category: 'LCV', active: true },
+        { number: 'UP25JT2726', transporter: 'Kumaon Gas Carriers', category: 'LCV', active: true },
+        { number: 'HR38AD3678', transporter: 'Bijnor Bulk Transport', category: 'HCV', active: true },
+        { number: 'HR38AC7453', transporter: 'Nainital Energy Logistics', category: 'HCV', active: true },
+        { number: 'HR38AC7698', transporter: 'Bijnor Bulk Transport', category: 'HCV', active: true },
+        { number: 'UP25HT4963', transporter: 'Nainital Energy Logistics', category: 'LCV', active: true }
       ],
       credentials: [
         { name: 'NB GA Admin', userId: 'admin@hpcl.in', password: 'admin123', role: 'ADMIN' },
@@ -2164,6 +2215,116 @@
       return stages;
     }
 
+    function closeTransporterDrilldown() {
+      selectedTransporterName = null;
+      document.getElementById('transporterDrilldownPanel').classList.add('hidden');
+    }
+
+    function openTransporterDrilldown(transporterName) {
+      selectedTransporterName = transporterName;
+      const dt = getSystemDateTimeIST();
+      const vehs = state.vehicles.filter(v => (v.transporter || 'Unassigned Transporter') === transporterName && v.active);
+
+      const panel = document.getElementById('transporterDrilldownPanel');
+      panel.classList.remove('hidden');
+      document.getElementById('transporterDrilldownTitle').textContent =
+        `Transporter: ${transporterName} — Vehicle-Wise Breakdown (${vehs.length} Active Vehicles on ${dt.opDate})`;
+
+      const tbody = document.getElementById('transporterDrilldownTableBody');
+      tbody.innerHTML = vehs.length
+        ? vehs.map(v => {
+            const tripsToday = state.fillingLogs.filter(
+              f => f.opDate === dt.opDate && f.vehicle === v.number && f.status !== 'Arrived_At_MS'
+            );
+            const unloadsToday = state.unloadingLogs.filter(
+              u => u.opDate === dt.opDate && u.vehicle === v.number && u.status === 'Completed'
+            );
+            const filledSum = tripsToday.reduce((s, f) => s + Number(f.filledQtyKg || 0), 0);
+            const unloadedSum = unloadsToday.reduce((s, u) => s + Number(u.unloadedQtyKg || 0), 0);
+
+            const routes = tripsToday.length
+              ? tripsToday.map(t => {
+                  const dest = t.targetDbs2 ? `${t.targetDbs1} + ${t.targetDbs2}` : (t.targetDbs1 || 'DBS/DCU');
+                  return `${t.station} → ${dest}`;
+                }).join(' | ')
+              : 'Idle / No Dispatched Trip Today';
+
+            const latestFill = state.fillingLogs.find(f => f.vehicle === v.number);
+            const latestUnl = latestFill ? state.unloadingLogs.find(u => u.parentTripId === latestFill.id) : null;
+            let liveStage = 'Idle / Not Logged';
+            if (latestFill) {
+              if (latestFill.status === 'Arrived_At_MS') liveStage = `Arrived at ${latestFill.station}`;
+              else if (latestFill.status === 'Phase1_In_Progress') liveStage = `Under Filling at ${latestFill.station}`;
+              else if (latestFill.status === 'In_Transit') {
+                if (latestUnl && latestUnl.status === 'Arrived_At_DBS') liveStage = `Arrived at ${latestUnl.station}`;
+                else if (latestUnl && latestUnl.status === 'Phase1_In_Progress') liveStage = `Under Unloading at ${latestUnl.station}`;
+                else if (latestUnl && latestUnl.status === 'Completed') liveStage = `Unloaded at ${latestUnl.station} (Returning/Next Drop)`;
+                else liveStage = `In Transit to ${latestFill.targetDbs1 || 'DBS'}`;
+              } else {
+                liveStage = latestFill.status;
+              }
+            }
+
+            return `<tr>
+              <td><strong>${v.number}</strong></td>
+              <td>${v.category}</td>
+              <td><strong>${tripsToday.length}</strong></td>
+              <td>${routes}</td>
+              <td><strong>${filledSum.toFixed(1)} Kg</strong></td>
+              <td><strong>${unloadedSum.toFixed(1)} Kg</strong></td>
+              <td><span class="status-pill st-progress">${liveStage}</span></td>
+            </tr>`;
+          }).join('')
+        : `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:14px;">No active vehicles assigned to this transporter.</td></tr>`;
+    }
+
+    function renderTransporterSummary(opDate) {
+      const tbody = document.getElementById('transporterSummaryTableBody');
+      if (!tbody) return;
+
+      const grouped = {};
+      state.vehicles.filter(v => v.active).forEach(v => {
+        const tName = v.transporter || 'Unassigned Transporter';
+        if (!grouped[tName]) grouped[tName] = { transporter: tName, vehicles: [] };
+        grouped[tName].vehicles.push(v);
+      });
+
+      const list = Object.values(grouped);
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:14px;">No active vehicles configured in Master Vehicles.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(grp => {
+        const vehNums = new Set(grp.vehicles.map(v => v.number));
+        const tripsOnDay = state.fillingLogs.filter(
+          f => f.opDate === opDate && vehNums.has(f.vehicle) && f.status !== 'Arrived_At_MS'
+        );
+        const unloadsOnDay = state.unloadingLogs.filter(
+          u => u.opDate === opDate && vehNums.has(u.vehicle) && u.status === 'Completed'
+        );
+        const operatedVehCount = new Set(tripsOnDay.map(f => f.vehicle)).size;
+        const filledKg = tripsOnDay.reduce((s, f) => s + Number(f.filledQtyKg || 0), 0);
+        const unloadedKg = unloadsOnDay.reduce((s, u) => s + Number(u.unloadedQtyKg || 0), 0);
+        const safeName = grp.transporter.replace(/'/g, "\'");
+        const isSelected = selectedTransporterName === grp.transporter;
+
+        return `<tr style="cursor:pointer; ${isSelected ? 'background:#fff1f2;' : ''}" onclick="openTransporterDrilldown('${safeName}')">
+          <td><strong>${grp.transporter}</strong></td>
+          <td><span class="status-pill st-arrived" style="font-size:12px;">${grp.vehicles.length} Vehicles</span></td>
+          <td><strong>${operatedVehCount}</strong></td>
+          <td><span class="status-pill st-transit" style="font-size:12px;">${tripsOnDay.length} Trips</span></td>
+          <td><strong>${filledKg.toFixed(1)} Kg</strong></td>
+          <td><strong>${unloadedKg.toFixed(1)} Kg</strong></td>
+          <td><button type="button" class="btn btn-outline btn-sm" onclick="event.stopPropagation(); openTransporterDrilldown('${safeName}')">View Vehicles ▸</button></td>
+        </tr>`;
+      }).join('');
+
+      if (selectedTransporterName && grouped[selectedTransporterName]) {
+        openTransporterDrilldown(selectedTransporterName);
+      }
+    }
+
     function openStageDrilldown(stageKey) {
       selectedDrilldownStage = stageKey;
       const stages = computeLiveFleetStages();
@@ -2312,13 +2473,14 @@
 
     function saveMasterVehicle() {
       const number = document.getElementById('vehNumInput').value.trim().toUpperCase();
+      const transporter = document.getElementById('vehTransporterInput').value.trim() || 'Unassigned Transporter';
       const category = document.getElementById('vehCatInput').value;
       const active = document.getElementById('vehActiveInput').value === 'true';
       if (!number) { alert('Enter Vehicle Number.'); return; }
       if (editVehicleIdx !== null) {
-        state.vehicles[editVehicleIdx] = { number, category, active };
+        state.vehicles[editVehicleIdx] = { number, transporter, category, active };
       } else {
-        state.vehicles.push({ number, category, active });
+        state.vehicles.push({ number, transporter, category, active });
       }
       cancelEditVehicle();
       saveDb();
@@ -2328,6 +2490,7 @@
       const v = state.vehicles[i];
       editVehicleIdx = i;
       document.getElementById('vehNumInput').value = v.number;
+      document.getElementById('vehTransporterInput').value = v.transporter || '';
       document.getElementById('vehCatInput').value = v.category;
       document.getElementById('vehActiveInput').value = String(v.active);
       document.getElementById('btnSaveVehicle').textContent = 'Update Vehicle';
@@ -2336,6 +2499,7 @@
     function cancelEditVehicle() {
       editVehicleIdx = null;
       document.getElementById('vehNumInput').value = '';
+      document.getElementById('vehTransporterInput').value = '';
       document.getElementById('btnSaveVehicle').textContent = '+ Add Vehicle';
     }
 
@@ -2783,6 +2947,8 @@
         openStageDrilldown(selectedDrilldownStage);
       }
 
+      renderTransporterSummary(dt.opDate);
+
       // Render Trip-by-Trip Reconciliation Table
       const reconRows = state.fillingLogs.filter(f => f.status !== 'Arrived_At_MS');
       document.getElementById('tripReconTableBody').innerHTML = reconRows.length
@@ -2914,6 +3080,7 @@
       document.getElementById('masterVehiclesTableBody').innerHTML = state.vehicles.map((v, i) => `
         <tr>
           <td><strong>${v.number}</strong></td>
+          <td>${v.transporter || 'Unassigned Transporter'}</td>
           <td>${v.category}</td>
           <td><span class="status-pill ${v.active ? 'st-completed' : 'st-rejected'}">${v.active ? 'Active' : 'Inactive'}</span></td>
           <td style="display:flex; gap:6px;">
@@ -2940,7 +3107,12 @@
 
     function exportMasterAndLogsExcel() {
       if (typeof XLSX === 'undefined') {
-        const cleanFills = state.fillingLogs.map(({ fillingChallanPhoto, ...rest }) => rest);
+        const vehTransporterMap = {};
+      state.vehicles.forEach(v => { vehTransporterMap[v.number] = v.transporter || 'Unassigned Transporter'; });
+      const cleanFills = state.fillingLogs.map(({ fillingChallanPhoto, ...rest }) => ({
+        Transporter: vehTransporterMap[rest.vehicle] || 'Unassigned Transporter',
+        ...rest
+      }));
         const rows = cleanFills.length ? cleanFills : state.stations;
         const headers = Object.keys(rows[0] || { Info: 'No data' });
         const csvLines = [
