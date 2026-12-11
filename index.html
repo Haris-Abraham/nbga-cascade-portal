@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HPCL — CNG Cascade Arrival, Filling, Reconciliation & Cloud Sync Portal (NB GA v14)</title>
+  <title>HPCL — CNG Cascade Arrival, Filling, Reconciliation & Cloud Sync Portal (NB GA v15)</title>
   <style>
     :root {
       --hp-navy: #002b5c;
@@ -361,16 +361,6 @@
           Sign In / लॉगिन करें
         </button>
 
-        <div style="border-top:1px solid var(--border); padding-top:12px;">
-          <div style="font-size:11.5px; font-weight:700; color:var(--text-muted); margin-bottom:8px;">
-            Quick Demo Sign-In (डेमो लॉगिन के लिए क्लिक करें):
-          </div>
-          <div style="display:flex; flex-wrap:wrap; gap:6px;">
-            <button class="btn btn-outline btn-sm" onclick="quickLogin('admin@hpcl.in', 'admin123')">Admin (Full Access / एडमिन)</button>
-            <button class="btn btn-outline btn-sm" onclick="quickLogin('ms.rudrapur@hpcl.in', 'ms123')">MS Filling Operator (मदर स्टेशन)</button>
-            <button class="btn btn-outline btn-sm" onclick="quickLogin('driver.dbs@hpcl.in', 'dbs123')">Driver (Pages 4 & 5: Unloading + Arrival)</button>
-          </div>
-        </div>
         <p id="loginErrorMsg" style="color:var(--danger); font-size:12px; font-weight:700; margin-top:10px;"></p>
       </div>
     </div>
@@ -1047,8 +1037,8 @@
   </footer>
 
   <script>
-    const DB_KEY = 'HPCL_NBGA_PORTAL_V14';
-    const SESSION_KEY = 'HPCL_NBGA_SESSION_V14';
+    const DB_KEY = 'HPCL_NBGA_PORTAL_V15';
+    const SESSION_KEY = 'HPCL_NBGA_SESSION_V15';
     let currentUser = null;
     let currentGps = { lat: 29.2183, lng: 79.5130 };
     let capturedPhotos = {};
@@ -1588,12 +1578,6 @@
           sessionStorage.removeItem(SESSION_KEY);
         }
       } catch (e) {}
-    }
-
-    function quickLogin(userId, password) {
-      document.getElementById('loginUserId').value = userId;
-      document.getElementById('loginPassword').value = password;
-      attemptLogin();
     }
 
     function attemptLogin() {
