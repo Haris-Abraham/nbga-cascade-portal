@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HPCL — CNG Cascade Arrival, Filling, Reconciliation & Cloud Sync Portal (NB GA v17)</title>
+  <title>HPCL — CNG Cascade Arrival, Filling, Reconciliation & Cloud Sync Portal (NB GA v18)</title>
   <style>
     :root {
       --hp-navy: #002b5c;
@@ -1122,8 +1122,8 @@
   </footer>
 
   <script>
-    const DB_KEY = 'HPCL_NBGA_PORTAL_V17';
-    const SESSION_KEY = 'HPCL_NBGA_SESSION_V17';
+    const DB_KEY = 'HPCL_NBGA_PORTAL_V18';
+    const SESSION_KEY = 'HPCL_NBGA_SESSION_V18';
     let currentUser = null;
     let currentGps = { lat: 29.2183, lng: 79.5130 };
     let capturedPhotos = {};
@@ -3360,9 +3360,7 @@
 
             inp.value = '';
             saveDb();
-            alert(`Master data imported and synced successfully:
-• ${updatedParts.join('
-• ')}`);
+            alert(`Master data imported and synced successfully:\n• ${updatedParts.join('\n• ')}`);
           } catch (err) {
             alert('Error reading file: ' + err.message);
           }
