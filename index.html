@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HPCL — CNG Cascade Arrival, Filling, Reconciliation & Cloud Sync Portal (NB GA v16)</title>
+  <title>HPCL — CNG Cascade Arrival, Filling, Reconciliation & Cloud Sync Portal (NB GA v17)</title>
   <style>
     :root {
       --hp-navy: #002b5c;
@@ -857,6 +857,29 @@
           </div>
         </div>
 
+        <!-- MASTER DATA EXCEL / CSV BULK IMPORT & TEMPLATE -->
+        <div class="common-master-box" style="background:#fefce8; border-color:#fde047; border-left-color:#eab308;">
+          <h3 style="color:#854d0e; margin-bottom:8px; font-size:15px;">
+            Bulk Master Data Import (Excel .xlsx / .xls / .csv) & Google Sheet Direct Edit Sync
+          </h3>
+          <p style="font-size:12px; color:#713f12; margin-bottom:10px;">
+            You can edit <strong>Master_Stations</strong>, <strong>Master_Vehicles</strong>, <strong>Common_Master</strong>, or <strong>User_Credentials</strong> directly inside your linked Google Sheet and click <strong>⬇ Pull Data</strong> above—OR download the standard Excel template, fill it offline, and upload it here.
+          </p>
+          <div class="grid-3" style="align-items:end;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Select Master Data File (.xlsx, .xls, or .csv)</label>
+              <input type="file" id="masterBulkFileInput" accept=".xlsx,.xls,.csv" class="form-control" style="padding:6px;" />
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="importMasterFromFile()">⬆ Upload & Apply Master File</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="downloadMasterTemplateFile()">📄 Download Template (.xlsx / .csv)</button>
+            </div>
+            <div style="font-size:11.5px; color:#713f12;">
+              Tabs supported: <code>Master_Stations</code>, <code>Master_Vehicles</code>, <code>Common_Master</code>, <code>User_Credentials</code>
+            </div>
+          </div>
+        </div>
+
         <!-- A. ADMIN COMMON MASTER DATA -->
         <div class="common-master-box">
           <h3 style="color:var(--hp-navy); margin-bottom:10px; font-size:15px;">
@@ -908,6 +931,14 @@
               <input type="text" id="stNameInput" class="form-control" placeholder="e.g. Haldwani DBS-1" />
             </div>
             <div class="form-group">
+              <label>District</label>
+              <input type="text" id="stDistrictInput" class="form-control" list="districtSuggestionsList" placeholder="e.g. Nainital or Bijnor" />
+              <datalist id="districtSuggestionsList">
+                <option value="Nainital"></option>
+                <option value="Bijnor"></option>
+              </datalist>
+            </div>
+            <div class="form-group">
               <label>Type</label>
               <select id="stTypeInput" class="form-control">
                 <option value="MS">MS (Mother Station)</option>
@@ -922,23 +953,22 @@
                 <option value="Non-Operational">Non-Operational</option>
               </select>
             </div>
+          </div>
+          <div class="grid-4">
             <div class="form-group" id="stNonOpHrsGroup">
               <label>Tentative Non-Operational Hours</label>
               <input type="number" step="0.5" min="0" id="stNonOpHrsInput" class="form-control" value="0" placeholder="e.g. 3 or 5.5" />
             </div>
-          </div>
-          <div class="grid-4">
             <div class="form-group">
               <label>Potential Demand (Kg / Day)</label>
               <input type="number" step="10" id="stDemandInput" class="form-control" placeholder="e.g. 2500" />
             </div>
             <div class="form-group">
-              <label>Operational From (24h HH:MM)</label>
-              <input type="time" id="stFromTimeInput" class="form-control" value="06:00" />
-            </div>
-            <div class="form-group">
-              <label>Operational To (24h HH:MM)</label>
-              <input type="time" id="stToTimeInput" class="form-control" value="06:00" />
+              <label>Operational From / To (24h)</label>
+              <div style="display:flex; gap:6px;">
+                <input type="time" id="stFromTimeInput" class="form-control" value="06:00" />
+                <input type="time" id="stToTimeInput" class="form-control" value="06:00" />
+              </div>
             </div>
             <div class="form-group">
               <label>Latitude & Longitude</label>
@@ -958,6 +988,7 @@
               <thead>
                 <tr>
                   <th>Station Name</th>
+                  <th>District</th>
                   <th>Type</th>
                   <th>Status</th>
                   <th>Non-Op Hrs</th>
@@ -984,22 +1015,25 @@
               <input type="text" id="vehNumInput" class="form-control" placeholder="e.g. UK04CC0755" />
             </div>
             <div class="form-group">
+              <label>Operating District</label>
+              <input type="text" id="vehDistrictInput" class="form-control" list="districtSuggestionsList" placeholder="e.g. Nainital or Bijnor" />
+            </div>
+            <div class="form-group">
               <label>Transporter Name</label>
               <input type="text" id="vehTransporterInput" class="form-control" placeholder="e.g. Kumaon Logistics" />
             </div>
             <div class="form-group">
-              <label>Category</label>
-              <select id="vehCatInput" class="form-control">
-                <option value="LCV">LCV Cascade</option>
-                <option value="HCV">HCV Cascade</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>Active Status</label>
-              <select id="vehActiveInput" class="form-control">
-                <option value="true">Active</option>
-                <option value="false">Inactive</option>
-              </select>
+              <label>Category & Status</label>
+              <div style="display:flex; gap:6px;">
+                <select id="vehCatInput" class="form-control">
+                  <option value="LCV">LCV</option>
+                  <option value="HCV">HCV</option>
+                </select>
+                <select id="vehActiveInput" class="form-control">
+                  <option value="true">Active</option>
+                  <option value="false">Inactive</option>
+                </select>
+              </div>
             </div>
           </div>
           <div style="display:flex; gap:8px; margin-bottom:12px;">
@@ -1011,6 +1045,7 @@
               <thead>
                 <tr>
                   <th>Vehicle Number</th>
+                  <th>District</th>
                   <th>Transporter Name</th>
                   <th>Category</th>
                   <th>Status</th>
@@ -1087,8 +1122,8 @@
   </footer>
 
   <script>
-    const DB_KEY = 'HPCL_NBGA_PORTAL_V16';
-    const SESSION_KEY = 'HPCL_NBGA_SESSION_V16';
+    const DB_KEY = 'HPCL_NBGA_PORTAL_V17';
+    const SESSION_KEY = 'HPCL_NBGA_SESSION_V17';
     let currentUser = null;
     let currentGps = { lat: 29.2183, lng: 79.5130 };
     let capturedPhotos = {};
@@ -1116,20 +1151,20 @@
         clubRadiusKm: 20
       },
       stations: [
-        { name: 'Rudrapur Mother Station', type: 'MS', opStatus: 'Operational', nonOpHrs: 0, demandKg: 0, opFrom: '06:00', opTo: '06:00', lat: 28.984500, lng: 79.404100 },
-        { name: 'Bijnor Mother Station', type: 'MS', opStatus: 'Operational', nonOpHrs: 0, demandKg: 0, opFrom: '06:00', opTo: '06:00', lat: 29.372400, lng: 78.135800 },
-        { name: 'Haldwani DBS-1', type: 'DBS', opStatus: 'Operational', nonOpHrs: 0, demandKg: 950, opFrom: '06:00', opTo: '06:00', lat: 29.218300, lng: 79.513000 },
-        { name: 'Kathgodam DBS-2', type: 'DBS', opStatus: 'Operational', nonOpHrs: 0, demandKg: 2400, opFrom: '06:00', opTo: '22:00', lat: 29.266900, lng: 79.548600 },
-        { name: 'Kamaluaganja DBS-3', type: 'DBS', opStatus: 'Operational', nonOpHrs: 0, demandKg: 1900, opFrom: '06:00', opTo: '22:00', lat: 29.224100, lng: 79.482000 },
-        { name: 'Najibabad DCU-1', type: 'DCU', opStatus: 'Non-Operational', nonOpHrs: 4.5, demandKg: 2800, opFrom: '06:00', opTo: '06:00', lat: 29.610900, lng: 78.342800 }
+        { name: 'Rudrapur Mother Station', district: 'Nainital', type: 'MS', opStatus: 'Operational', nonOpHrs: 0, demandKg: 0, opFrom: '06:00', opTo: '06:00', lat: 28.984500, lng: 79.404100 },
+        { name: 'Bijnor Mother Station', district: 'Bijnor', type: 'MS', opStatus: 'Operational', nonOpHrs: 0, demandKg: 0, opFrom: '06:00', opTo: '06:00', lat: 29.372400, lng: 78.135800 },
+        { name: 'Haldwani DBS-1', district: 'Nainital', type: 'DBS', opStatus: 'Operational', nonOpHrs: 0, demandKg: 950, opFrom: '06:00', opTo: '06:00', lat: 29.218300, lng: 79.513000 },
+        { name: 'Kathgodam DBS-2', district: 'Nainital', type: 'DBS', opStatus: 'Operational', nonOpHrs: 0, demandKg: 2400, opFrom: '06:00', opTo: '22:00', lat: 29.266900, lng: 79.548600 },
+        { name: 'Kamaluaganja DBS-3', district: 'Nainital', type: 'DBS', opStatus: 'Operational', nonOpHrs: 0, demandKg: 1900, opFrom: '06:00', opTo: '22:00', lat: 29.224100, lng: 79.482000 },
+        { name: 'Najibabad DCU-1', district: 'Bijnor', type: 'DCU', opStatus: 'Non-Operational', nonOpHrs: 4.5, demandKg: 2800, opFrom: '06:00', opTo: '06:00', lat: 29.610900, lng: 78.342800 }
       ],
       vehicles: [
-        { number: 'UK04CC0755', transporter: 'Kumaon Gas Carriers', category: 'LCV', active: true },
-        { number: 'UP25JT2726', transporter: 'Kumaon Gas Carriers', category: 'LCV', active: true },
-        { number: 'HR38AD3678', transporter: 'Bijnor Bulk Transport', category: 'HCV', active: true },
-        { number: 'HR38AC7453', transporter: 'Nainital Energy Logistics', category: 'HCV', active: true },
-        { number: 'HR38AC7698', transporter: 'Bijnor Bulk Transport', category: 'HCV', active: true },
-        { number: 'UP25HT4963', transporter: 'Nainital Energy Logistics', category: 'LCV', active: true }
+        { number: 'UK04CC0755', district: 'Nainital', transporter: 'Kumaon Gas Carriers', category: 'LCV', active: true },
+        { number: 'UP25JT2726', district: 'Nainital', transporter: 'Kumaon Gas Carriers', category: 'LCV', active: true },
+        { number: 'HR38AD3678', district: 'Bijnor', transporter: 'Bijnor Bulk Transport', category: 'HCV', active: true },
+        { number: 'HR38AC7453', district: 'Nainital', transporter: 'Nainital Energy Logistics', category: 'HCV', active: true },
+        { number: 'HR38AC7698', district: 'Bijnor', transporter: 'Bijnor Bulk Transport', category: 'HCV', active: true },
+        { number: 'UP25HT4963', district: 'Nainital', transporter: 'Nainital Energy Logistics', category: 'LCV', active: true }
       ],
       credentials: [
         { name: 'NB GA Admin', userId: 'admin@hpcl.in', password: 'admin123', role: 'ADMIN' },
@@ -1422,7 +1457,7 @@
       return schedHrs > 0 ? (effectiveDailyDemand / schedHrs) : 0;
     }
 
-    function computeDispatchPlan(originMsStation) {
+    function computeDispatchPlan(originMsStation, filterDistrict = null) {
       const dt = getSystemDateTimeIST();
       const cm = state.commonMaster;
       const haltThresholdHrs = Number(cm.haltThresholdHrs || 6);
@@ -1431,7 +1466,14 @@
       const maxClubRadiusKm = Math.min(20, Number(cm.clubRadiusKm || 20));
       const avgSpeedKmph = 35;
 
-      const dbsStations = state.stations.filter(s => s.type === 'DBS' || s.type === 'DCU');
+      const activeDistrict = (filterDistrict || (originMsStation && originMsStation.district) || '').trim().toLowerCase();
+      let dbsStations = state.stations.filter(s => s.type === 'DBS' || s.type === 'DCU');
+      if (activeDistrict) {
+        const sameDistDbs = dbsStations.filter(s => (s.district || '').trim().toLowerCase() === activeDistrict);
+        if (sameDistDbs.length > 0) {
+          dbsStations = sameDistDbs;
+        }
+      }
 
       const evaluated = dbsStations.map(dbs => {
         const baseDemand = Number(dbs.demandKg || 0);
@@ -1841,6 +1883,61 @@
       document.getElementById('msSecondStationOverrideWrap').classList.toggle('hidden', mode !== 'CLUBBED_TWO');
     }
 
+    function renderPriorityBannerForContext(msStationObj, vehicleDistrict) {
+      const cm = state.commonMaster;
+      if (!msStationObj) return;
+      const effectiveDistrict = (vehicleDistrict || msStationObj.district || '').trim();
+      const plan = computeDispatchPlan(msStationObj, effectiveDistrict);
+
+      document.getElementById('prioOriginMsName').textContent =
+        `${msStationObj.name}${msStationObj.district ? ' [' + msStationObj.district + ']' : ''}`;
+      document.getElementById('prioClubRadiusLbl').textContent =
+        `${plan.maxClubRadiusKm} KM | District Filter: ${effectiveDistrict || 'All'}`;
+      document.getElementById('prioBifurcationInfo').textContent = `${cm.dayDemandPct}% (06:00–22:00) / ${cm.nightDemandPct}% Night`;
+
+      if (plan.primary) {
+        const p1 = plan.primary;
+        const p2 = plan.clubbedSecond;
+        const modeVal = document.getElementById('msDispatchModeSelect').value;
+        if (modeVal === 'AUTO_RECOMMENDED') {
+          document.getElementById('msPrimaryStationOverride').value = p1.station.name;
+          if (p2) document.getElementById('msSecondStationOverride').value = p2.station.name;
+        }
+
+        if (p2) {
+          document.getElementById('prioBadgeTag').textContent =
+            `ADVISORY ${effectiveDistrict.toUpperCase()} DISTRICT 2-STATION PARTIAL UNLOAD (≤ ${plan.maxClubRadiusKm} KM)`;
+          document.getElementById('prioTopStationName').textContent =
+            `1st Drop: ${p1.station.name} (~${plan.tentativeQty} Kg)  +  2nd Drop: ${p2.station.name} (~${plan.tentativeQty} Kg) [${plan.clubbedDistKm} KM apart]`;
+          document.getElementById('prioMetricsGrid').innerHTML = `
+            <div class="priority-metric">1st Station (${p1.station.district || effectiveDistrict}) Demand:<br><strong>${p1.effDemand} Kg/Day</strong> (Halt: ~${p1.expectedHaltHrs}h)</div>
+            <div class="priority-metric">1st Station Deficit:<br><strong style="color:#fde047;">${p1.deficitKg} Kg</strong> (${p1.distKm} km)</div>
+            <div class="priority-metric">2nd Same-District Station (≤ ${plan.maxClubRadiusKm} KM):<br><strong>${p2.station.name}</strong> (${plan.clubbedDistKm} km apart)</div>
+            <div class="priority-metric">2nd Station Deficit:<br><strong style="color:#fde047;">${p2.deficitKg} Kg</strong> (Urgent ≤ ${plan.urgentWindowHrs}h)</div>
+          `;
+          document.getElementById('prioRunnerUpList').innerHTML =
+            `<div class="clubbed-box"><strong>Same-District Advisory (${effectiveDistrict} District):</strong> Recommendations are restricted to ${effectiveDistrict} DBS/DCU stations. Operator may still manually select any station (including cross-district if needed); deviations are logged automatically.</div>`;
+        } else {
+          document.getElementById('prioBadgeTag').textContent =
+            `ADVISORY ${effectiveDistrict.toUpperCase()} DISTRICT DISPATCH (NON-MANDATORY)`;
+          document.getElementById('prioTopStationName').textContent =
+            `Recommended: ${p1.station.name} (${p1.station.type} — ${p1.station.district || effectiveDistrict})`;
+          document.getElementById('prioMetricsGrid').innerHTML = `
+            <div class="priority-metric">Effective Adjusted Demand:<br><strong>${p1.effDemand} Kg/Day</strong> (Base: ${p1.baseDemand} Kg)</div>
+            <div class="priority-metric">Supplied / Allocated Today:<br><strong>${p1.totalSupplied} Kg</strong></div>
+            <div class="priority-metric">Remaining Deficit:<br><strong style="color:#fde047;">${p1.deficitKg} Kg</strong></div>
+            <div class="priority-metric">Distance & Expected Halt:<br><strong>${p1.distKm} km (~${p1.expectedHaltHrs}h halt)</strong></div>
+          `;
+          const runners = plan.allRanked.slice(1, 4).map((r, idx) =>
+            `#${idx + 2}: <strong>${r.station.name}</strong> [${r.isNonOp ? `Non-Op ${r.nonOpHrs}h` : 'Op'}] (Deficit: ${r.deficitKg} Kg, ${r.distKm} km)`
+          ).join('  |  ');
+          document.getElementById('prioRunnerUpList').innerHTML = runners
+            ? `Other ${effectiveDistrict} Stations: ${runners} (Cross-district DBS/DCU selectable manually below)`
+            : 'Cross-district DBS/DCU stations remain selectable manually below.';
+        }
+      }
+    }
+
     function updateMsPhase1Preview() {
       const id = document.getElementById('msPhase1ArrivedSelect').value;
       const box = document.getElementById('msPhase1InfoBox');
@@ -1849,7 +1946,17 @@
         box.textContent = 'Select an arrived vehicle record above (logged via Page 5).';
         return;
       }
-      box.innerHTML = `Vehicle: <strong>${rec.vehicle}</strong> | Station: <strong>${rec.station}</strong> | Arrived In-Time: <strong>${rec.stationInTime}</strong> | Arrival Odometer: <strong>${rec.arrivalOdometerKm} KM</strong>`;
+      const vehObj = state.vehicles.find(v => v.number === rec.vehicle);
+      const msObj = state.stations.find(s => s.name === rec.station);
+      const vehDist = (vehObj && vehObj.district) || (msObj && msObj.district) || '';
+      const msDist = (msObj && msObj.district) || '';
+      const crossMsAlert = (vehDist && msDist && vehDist.toLowerCase() !== msDist.toLowerCase())
+        ? `<br><span style="color:#b45309; font-weight:700;">Note: ${vehDist} District vehicle filling at ${msDist} MS — Priority recommendation below stays locked to ${vehDist} District DBS/DCU stations.</span>`
+        : '';
+      box.innerHTML = `Vehicle: <strong>${rec.vehicle}</strong> (${vehDist || 'NB GA'}) | Station: <strong>${rec.station}</strong> | Arrived In-Time: <strong>${rec.stationInTime}</strong> | Arrival Odometer: <strong>${rec.arrivalOdometerKm} KM</strong>${crossMsAlert}`;
+      if (msObj) {
+        renderPriorityBannerForContext(msObj, vehDist);
+      }
     }
 
     function submitMsPhase1() {
@@ -1866,7 +1973,9 @@
       }
 
       const msObj = state.stations.find(s => s.name === rec.station);
-      const plan = computeDispatchPlan(msObj);
+      const vehObj = state.vehicles.find(v => v.number === rec.vehicle);
+      const vehDist = (vehObj && vehObj.district) || (msObj && msObj.district) || null;
+      const plan = computeDispatchPlan(msObj, vehDist);
       const maxRadiusKm = Math.min(20, Number(state.commonMaster.clubRadiusKm || 20));
       const tentativeQty = Number(state.commonMaster.tentativePartialQtyKg || 300);
 
@@ -2406,6 +2515,7 @@
 
     function saveMasterStation() {
       const name = document.getElementById('stNameInput').value.trim();
+      const district = document.getElementById('stDistrictInput').value.trim() || 'Nainital';
       const type = document.getElementById('stTypeInput').value;
       const opStatus = document.getElementById('stOpStatusInput').value;
       const nonOpHrs = opStatus === 'Non-Operational' ? (parseFloat(document.getElementById('stNonOpHrsInput').value) || 0) : 0;
@@ -2416,10 +2526,10 @@
       const lng = parseFloat(document.getElementById('stLngInput').value);
 
       if (!name || isNaN(lat) || isNaN(lng)) {
-        alert('Enter Station Name, Type, Latitude, and Longitude.');
+        alert('Enter Station Name, District, Type, Latitude, and Longitude.');
         return;
       }
-      const obj = { name, type, opStatus, nonOpHrs, demandKg, opFrom, opTo, lat, lng };
+      const obj = { name, district, type, opStatus, nonOpHrs, demandKg, opFrom, opTo, lat, lng };
       if (editStationIdx !== null) {
         state.stations[editStationIdx] = obj;
         editStationIdx = null;
@@ -2434,6 +2544,7 @@
       const s = state.stations[i];
       editStationIdx = i;
       document.getElementById('stNameInput').value = s.name;
+      document.getElementById('stDistrictInput').value = s.district || '';
       document.getElementById('stTypeInput').value = s.type;
       document.getElementById('stOpStatusInput').value = s.opStatus || 'Operational';
       document.getElementById('stNonOpHrsInput').value = s.nonOpHrs || 0;
@@ -2449,6 +2560,7 @@
     function cancelEditStation() {
       editStationIdx = null;
       document.getElementById('stNameInput').value = '';
+      document.getElementById('stDistrictInput').value = '';
       document.getElementById('stOpStatusInput').value = 'Operational';
       document.getElementById('stNonOpHrsInput').value = '0';
       toggleNonOpHoursField();
@@ -2473,14 +2585,15 @@
 
     function saveMasterVehicle() {
       const number = document.getElementById('vehNumInput').value.trim().toUpperCase();
+      const district = document.getElementById('vehDistrictInput').value.trim() || 'Nainital';
       const transporter = document.getElementById('vehTransporterInput').value.trim() || 'Unassigned Transporter';
       const category = document.getElementById('vehCatInput').value;
       const active = document.getElementById('vehActiveInput').value === 'true';
       if (!number) { alert('Enter Vehicle Number.'); return; }
       if (editVehicleIdx !== null) {
-        state.vehicles[editVehicleIdx] = { number, transporter, category, active };
+        state.vehicles[editVehicleIdx] = { number, district, transporter, category, active };
       } else {
-        state.vehicles.push({ number, transporter, category, active });
+        state.vehicles.push({ number, district, transporter, category, active });
       }
       cancelEditVehicle();
       saveDb();
@@ -2490,6 +2603,7 @@
       const v = state.vehicles[i];
       editVehicleIdx = i;
       document.getElementById('vehNumInput').value = v.number;
+      document.getElementById('vehDistrictInput').value = v.district || '';
       document.getElementById('vehTransporterInput').value = v.transporter || '';
       document.getElementById('vehCatInput').value = v.category;
       document.getElementById('vehActiveInput').value = String(v.active);
@@ -2499,6 +2613,7 @@
     function cancelEditVehicle() {
       editVehicleIdx = null;
       document.getElementById('vehNumInput').value = '';
+      document.getElementById('vehDistrictInput').value = '';
       document.getElementById('vehTransporterInput').value = '';
       document.getElementById('btnSaveVehicle').textContent = '+ Add Vehicle';
     }
@@ -2787,9 +2902,9 @@
       const prev1 = document.getElementById('msPrimaryStationOverride').value;
       const prev2 = document.getElementById('msSecondStationOverride').value;
       document.getElementById('msPrimaryStationOverride').innerHTML = dbsList
-        .map(s => `<option value="${s.name}">${s.name} (${s.type})</option>`).join('');
+        .map(s => `<option value="${s.name}">${s.name} [${s.district || 'NB'}] (${s.type})</option>`).join('');
       document.getElementById('msSecondStationOverride').innerHTML = dbsList
-        .map(s => `<option value="${s.name}">${s.name} (${s.type})</option>`).join('');
+        .map(s => `<option value="${s.name}">${s.name} [${s.district || 'NB'}] (${s.type})</option>`).join('');
       if (prev1) document.getElementById('msPrimaryStationOverride').value = prev1;
       if (prev2) document.getElementById('msSecondStationOverride').value = prev2;
       document.getElementById('msTentativeQtyOverride').value = cm.tentativePartialQtyKg;
@@ -2797,8 +2912,27 @@
       // Page 5 Arrival Dropdowns
       toggleArrivalTripOrVehicle();
       const activeVehs = state.vehicles.filter(v => v.active);
-      document.getElementById('arrMsVehicleSelect').innerHTML = activeVehs
-        .map(v => `<option value="${v.number}">${v.number} (${v.category})</option>`).join('');
+      const msNearest = findNearestStation(currentGps.lat, currentGps.lng, ['MS']);
+      const curMsDist = (msNearest.station && msNearest.station.district || '').trim().toLowerCase();
+      const sameDistVehs = curMsDist
+        ? activeVehs.filter(v => (v.district || '').trim().toLowerCase() === curMsDist)
+        : activeVehs;
+      const otherDistVehs = curMsDist
+        ? activeVehs.filter(v => (v.district || '').trim().toLowerCase() !== curMsDist)
+        : [];
+      let vehOptHtml = '';
+      if (sameDistVehs.length) {
+        vehOptHtml += `<optgroup label="${msNearest.station ? msNearest.station.district : 'Same'} District Vehicles (Primary)">` +
+          sameDistVehs.map(v => `<option value="${v.number}">${v.number} [${v.district || 'NB'}] (${v.category})</option>`).join('') +
+          `</optgroup>`;
+      }
+      if (otherDistVehs.length) {
+        vehOptHtml += `<optgroup label="Other District Vehicles (Rare Cross-District Filling)">` +
+          otherDistVehs.map(v => `<option value="${v.number}">${v.number} [${v.district || 'Other'}] (${v.category})</option>`).join('') +
+          `</optgroup>`;
+      }
+      document.getElementById('arrMsVehicleSelect').innerHTML = vehOptHtml || activeVehs
+        .map(v => `<option value="${v.number}">${v.number} [${v.district || 'NB'}] (${v.category})</option>`).join('');
 
       const inTransit = state.fillingLogs.filter(f => f.status === 'In_Transit');
       document.getElementById('arrDbsTripSelect').innerHTML = inTransit.length
@@ -2830,51 +2964,10 @@
         `).join('')
         : `<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">No arrival records logged yet.</td></tr>`;
 
-      // Page 3 Mother Station Priority Dispatch Plan
+      // Page 3 Mother Station Priority Dispatch Plan (District-filtered)
       const msMatch = findNearestStation(currentGps.lat, currentGps.lng, ['MS']);
       if (msMatch.station) {
-        const plan = computeDispatchPlan(msMatch.station);
-        document.getElementById('prioOriginMsName').textContent = msMatch.station.name;
-        document.getElementById('prioClubRadiusLbl').textContent = `${plan.maxClubRadiusKm} KM (Max 20 KM)`;
-        document.getElementById('prioBifurcationInfo').textContent = `${cm.dayDemandPct}% (06:00–22:00) / ${cm.nightDemandPct}% Night`;
-
-        if (plan.primary) {
-          const p1 = plan.primary;
-          const p2 = plan.clubbedSecond;
-          if (!document.getElementById('msPrimaryStationOverride').value) {
-            document.getElementById('msPrimaryStationOverride').value = p1.station.name;
-          }
-
-          if (p2) {
-            if (!document.getElementById('msSecondStationOverride').value) {
-              document.getElementById('msSecondStationOverride').value = p2.station.name;
-            }
-            document.getElementById('prioBadgeTag').textContent = `ADVISORY 2-STATION PARTIAL UNLOAD PLAN (WITHIN ${plan.maxClubRadiusKm} KM MAX)`;
-            document.getElementById('prioTopStationName').textContent =
-              `1st Drop: ${p1.station.name} (~${plan.tentativeQty} Kg)  +  2nd Drop: ${p2.station.name} (~${plan.tentativeQty} Kg) [${plan.clubbedDistKm} KM apart]`;
-            document.getElementById('prioMetricsGrid').innerHTML = `
-              <div class="priority-metric">1st Station Adjusted Demand:<br><strong>${p1.effDemand} Kg/Day</strong> (Halt: ~${p1.expectedHaltHrs}h)</div>
-              <div class="priority-metric">1st Station Deficit:<br><strong style="color:#fde047;">${p1.deficitKg} Kg</strong> (${p1.distKm} km)</div>
-              <div class="priority-metric">2nd Clubbed Station (≤ ${plan.maxClubRadiusKm} KM):<br><strong>${p2.station.name}</strong> (${plan.clubbedDistKm} km apart)</div>
-              <div class="priority-metric">2nd Station Deficit:<br><strong style="color:#fde047;">${p2.deficitKg} Kg</strong> (Urgent ≤ ${plan.urgentWindowHrs}h)</div>
-            `;
-            document.getElementById('prioRunnerUpList').innerHTML =
-              `<div class="clubbed-box"><strong>Non-Mandatory Recommendation:</strong> ${p1.station.name} expected halt (${p1.expectedHaltHrs}h) > ${plan.haltThresholdHrs}h and ${p2.station.name} is ${plan.clubbedDistKm} KM away (within max ${plan.maxClubRadiusKm} KM). Operator may dispatch to 1 station or override; deviations are logged automatically.</div>`;
-          } else {
-            document.getElementById('prioBadgeTag').textContent = `ADVISORY SINGLE-STATION DISPATCH (NON-MANDATORY)`;
-            document.getElementById('prioTopStationName').textContent = `Recommended: ${p1.station.name} (${p1.station.type})`;
-            document.getElementById('prioMetricsGrid').innerHTML = `
-              <div class="priority-metric">Effective Adjusted Demand:<br><strong>${p1.effDemand} Kg/Day</strong> (Base: ${p1.baseDemand} Kg)</div>
-              <div class="priority-metric">Supplied / Allocated Today:<br><strong>${p1.totalSupplied} Kg</strong></div>
-              <div class="priority-metric">Remaining Deficit:<br><strong style="color:#fde047;">${p1.deficitKg} Kg</strong></div>
-              <div class="priority-metric">Distance & Expected Halt:<br><strong>${p1.distKm} km (~${p1.expectedHaltHrs}h halt)</strong></div>
-            `;
-            const runners = plan.allRanked.slice(1, 4).map((r, idx) =>
-              `#${idx + 2}: <strong>${r.station.name}</strong> [${r.isNonOp ? `Non-Op ${r.nonOpHrs}h` : 'Op'}] (Deficit: ${r.deficitKg} Kg, ${r.distKm} km)`
-            ).join('  |  ');
-            document.getElementById('prioRunnerUpList').innerHTML = runners ? `Other Stations: ${runners}` : '';
-          }
-        }
+        renderPriorityBannerForContext(msMatch.station, msMatch.station.district);
       }
 
       // Page 3 MS Dropdowns
@@ -3062,6 +3155,7 @@
         const isNonOp = s.opStatus === 'Non-Operational';
         return `<tr>
           <td><strong>${s.name}</strong></td>
+          <td><span class="status-pill st-arrived">${s.district || 'Nainital'}</span></td>
           <td>${s.type}</td>
           <td><span class="status-pill ${isNonOp ? 'st-rejected' : 'st-completed'}">${s.opStatus || 'Operational'}</span></td>
           <td>${isNonOp ? `<strong>${s.nonOpHrs} hrs</strong>` : '-'}</td>
@@ -3080,6 +3174,7 @@
       document.getElementById('masterVehiclesTableBody').innerHTML = state.vehicles.map((v, i) => `
         <tr>
           <td><strong>${v.number}</strong></td>
+          <td><span class="status-pill st-arrived">${v.district || 'Nainital'}</span></td>
           <td>${v.transporter || 'Unassigned Transporter'}</td>
           <td>${v.category}</td>
           <td><span class="status-pill ${v.active ? 'st-completed' : 'st-rejected'}">${v.active ? 'Active' : 'Inactive'}</span></td>
@@ -3103,6 +3198,177 @@
           </td>
         </tr>
       `).join('');
+    }
+
+    function ensureXlsxLoaded(callback) {
+      if (typeof XLSX !== 'undefined') { callback(); return; }
+      const sc = document.createElement('script');
+      sc.src = 'https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js';
+      sc.onload = () => callback();
+      sc.onerror = () => alert('Excel parser requires internet access, or you can upload a .csv file offline.');
+      document.head.appendChild(sc);
+    }
+
+    function downloadMasterTemplateFile() {
+      ensureXlsxLoaded(() => {
+        const wb = XLSX.utils.book_new();
+        const stSample = state.stations.map(s => ({
+          name: s.name,
+          district: s.district || 'Nainital',
+          type: s.type,
+          opStatus: s.opStatus || 'Operational',
+          nonOpHrs: s.nonOpHrs || 0,
+          demandKg: s.demandKg || 0,
+          opFrom: s.opFrom || '06:00',
+          opTo: s.opTo || '06:00',
+          lat: s.lat,
+          lng: s.lng
+        }));
+        const vehSample = state.vehicles.map(v => ({
+          number: v.number,
+          district: v.district || 'Nainital',
+          transporter: v.transporter || '',
+          category: v.category,
+          active: v.active
+        }));
+        const cmSample = Object.keys(state.commonMaster).map(k => ({
+          Parameter: k,
+          Value: state.commonMaster[k]
+        }));
+        const credSample = state.credentials.map(c => ({
+          name: c.name,
+          userId: c.userId,
+          password: c.password,
+          role: c.role
+        }));
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(stSample), 'Master_Stations');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(vehSample), 'Master_Vehicles');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(cmSample), 'Common_Master');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(credSample), 'User_Credentials');
+        XLSX.writeFile(wb, 'HPCL_NBGA_Master_Data_Template.xlsx');
+      });
+    }
+
+    function importMasterFromFile() {
+      const inp = document.getElementById('masterBulkFileInput');
+      if (!inp || !inp.files || !inp.files.length) {
+        alert('Please choose an .xlsx, .xls, or .csv Master Data file first.');
+        return;
+      }
+      const file = inp.files[0];
+      ensureXlsxLoaded(() => {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const wb = XLSX.read(data, { type: 'array' });
+            let updatedParts = [];
+
+            if (wb.SheetNames.includes('Master_Stations')) {
+              const rows = XLSX.utils.sheet_to_json(wb.Sheets['Master_Stations'], { defval: '' });
+              const valid = rows.filter(r => r.name && r.type).map(r => ({
+                name: String(r.name).trim(),
+                district: String(r.district || 'Nainital').trim(),
+                type: String(r.type).trim().toUpperCase(),
+                opStatus: String(r.opStatus || 'Operational').trim(),
+                nonOpHrs: Number(r.nonOpHrs || 0),
+                demandKg: Number(r.demandKg || 0),
+                opFrom: String(r.opFrom || '06:00').trim(),
+                opTo: String(r.opTo || '06:00').trim(),
+                lat: Number(r.lat),
+                lng: Number(r.lng)
+              })).filter(r => !isNaN(r.lat) && !isNaN(r.lng));
+              if (valid.length) {
+                state.stations = valid;
+                updatedParts.push(`Master_Stations (${valid.length})`);
+              }
+            }
+
+            if (wb.SheetNames.includes('Master_Vehicles')) {
+              const rows = XLSX.utils.sheet_to_json(wb.Sheets['Master_Vehicles'], { defval: '' });
+              const valid = rows.filter(r => r.number).map(r => ({
+                number: String(r.number).trim().toUpperCase(),
+                district: String(r.district || 'Nainital').trim(),
+                transporter: String(r.transporter || 'Unassigned Transporter').trim(),
+                category: String(r.category || 'LCV').trim().toUpperCase(),
+                active: String(r.active).toLowerCase() !== 'false' && r.active !== false && r.active !== 0
+              }));
+              if (valid.length) {
+                state.vehicles = valid;
+                updatedParts.push(`Master_Vehicles (${valid.length})`);
+              }
+            }
+
+            if (wb.SheetNames.includes('Common_Master')) {
+              const rows = XLSX.utils.sheet_to_json(wb.Sheets['Common_Master'], { defval: '' });
+              rows.forEach(r => {
+                const k = String(r.Parameter || '').trim();
+                if (k && Object.prototype.hasOwnProperty.call(state.commonMaster, k)) {
+                  state.commonMaster[k] = Number(r.Value);
+                }
+              });
+              updatedParts.push('Common_Master');
+            }
+
+            if (wb.SheetNames.includes('User_Credentials')) {
+              const rows = XLSX.utils.sheet_to_json(wb.Sheets['User_Credentials'], { defval: '' });
+              const valid = rows.filter(r => r.userId && r.password).map(r => ({
+                name: String(r.name || r.userId).trim(),
+                userId: String(r.userId).trim(),
+                password: String(r.password).trim(),
+                role: String(r.role || 'DRIVER').trim().toUpperCase()
+              }));
+              if (valid.length) {
+                state.credentials = valid;
+                updatedParts.push(`User_Credentials (${valid.length})`);
+              }
+            }
+
+            // Single CSV fallback (if uploaded file is a single-sheet CSV)
+            if (!updatedParts.length && wb.SheetNames.length === 1) {
+              const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+              if (rows.length && rows[0].lat !== undefined && rows[0].name !== undefined) {
+                state.stations = rows.map(r => ({
+                  name: String(r.name).trim(),
+                  district: String(r.district || 'Nainital').trim(),
+                  type: String(r.type || 'DBS').trim().toUpperCase(),
+                  opStatus: String(r.opStatus || 'Operational').trim(),
+                  nonOpHrs: Number(r.nonOpHrs || 0),
+                  demandKg: Number(r.demandKg || 0),
+                  opFrom: String(r.opFrom || '06:00').trim(),
+                  opTo: String(r.opTo || '06:00').trim(),
+                  lat: Number(r.lat),
+                  lng: Number(r.lng)
+                }));
+                updatedParts.push(`Stations CSV (${state.stations.length})`);
+              } else if (rows.length && rows[0].number !== undefined) {
+                state.vehicles = rows.map(r => ({
+                  number: String(r.number).trim().toUpperCase(),
+                  district: String(r.district || 'Nainital').trim(),
+                  transporter: String(r.transporter || 'Unassigned Transporter').trim(),
+                  category: String(r.category || 'LCV').trim().toUpperCase(),
+                  active: String(r.active).toLowerCase() !== 'false'
+                }));
+                updatedParts.push(`Vehicles CSV (${state.vehicles.length})`);
+              }
+            }
+
+            if (!updatedParts.length) {
+              alert('No valid Master_Stations, Master_Vehicles, Common_Master, or User_Credentials sheets found in file.');
+              return;
+            }
+
+            inp.value = '';
+            saveDb();
+            alert(`Master data imported and synced successfully:
+• ${updatedParts.join('
+• ')}`);
+          } catch (err) {
+            alert('Error reading file: ' + err.message);
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      });
     }
 
     function exportMasterAndLogsExcel() {
