@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HPCL — CNG Cascade Arrival, Filling, Reconciliation & Cloud Sync Portal (NB GA v18)</title>
+  <title>HPCL — CNG Cascade Arrival, Filling, Reconciliation & Cloud Sync Portal (NB GA v19)</title>
   <style>
     :root {
       --hp-navy: #002b5c;
@@ -1057,6 +1057,39 @@
           </div>
         </div>
 
+        <!-- D0. DYNAMIC ROLE ACCESS & PERMISSIONS MATRIX (NO HTML CODE EDIT NEEDED) -->
+        <div class="common-master-box" style="background:#f8fafc; border-color:#94a3b8; border-left-color:var(--hp-navy); margin-bottom:20px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+            <div>
+              <h3 style="color:var(--hp-navy); font-size:15px;">
+                Role Access & Permissions Matrix (Configure Page Access, View-Only & Approval Rights Live)
+              </h3>
+              <p style="font-size:12px; color:#475569; margin-top:2px;">
+                Toggle page visibility, Input/Edit permission, Challan/Deviation Approval rights, and Master Edit rights per role. Changes apply immediately and sync to cloud/Excel.
+              </p>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="resetDefaultRolePermissions()">↺ Reset Default Role Matrix</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Role</th>
+                  <th>Page 1: Fleet & Approval</th>
+                  <th>Page 2: Master & Sync</th>
+                  <th>Page 3: MS Filling</th>
+                  <th>Page 4: DBS Unloading</th>
+                  <th>Page 5: Arrival</th>
+                  <th>Input / Edit Data</th>
+                  <th>Approve / Reject</th>
+                  <th>Edit Master Data</th>
+                </tr>
+              </thead>
+              <tbody id="rolePermissionsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
         <!-- D. USER CREDENTIALS (WITH PASSWORD MASKING & SHOW/HIDE TOGGLE) -->
         <div style="border:1px solid var(--border); border-radius:10px; padding:16px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
@@ -1083,9 +1116,10 @@
             <div class="form-group">
               <label>Assigned Page / Role</label>
               <select id="credRoleInput" class="form-control">
-                <option value="DRIVER">Driver (Shows Page 4: Unloading & Page 5: Arrival)</option>
-                <option value="MS_OPERATOR">MS Filling Operator (Shows Page 3: MS Filling Only)</option>
-                <option value="DBS_OPERATOR">DBS / DCU Operator (Shows Page 4: Unloading Only)</option>
+                <option value="MS_OPERATOR">MS Operator (Locked to MS ID — Page 3)</option>
+                <option value="DRIVER">HCV / LCV Driver (Locked to Vehicle ID — Pages 4 & 5)</option>
+                <option value="DBS_OPERATOR">DBS / DCU Operator (Locked to DBS/DCU ID — Page 4)</option>
+                <option value="MONITORING">Monitoring (All Pages — Read-Only by Default)</option>
                 <option value="ADMIN">Admin (Full Access to Pages 1 to 5)</option>
               </select>
             </div>
@@ -1122,8 +1156,8 @@
   </footer>
 
   <script>
-    const DB_KEY = 'HPCL_NBGA_PORTAL_V18';
-    const SESSION_KEY = 'HPCL_NBGA_SESSION_V18';
+    const DB_KEY = 'HPCL_NBGA_PORTAL_V19';
+    const SESSION_KEY = 'HPCL_NBGA_SESSION_V19';
     let currentUser = null;
     let currentGps = { lat: 29.2183, lng: 79.5130 };
     let capturedPhotos = {};
@@ -1166,10 +1200,58 @@
         { number: 'HR38AC7698', district: 'Bijnor', transporter: 'Bijnor Bulk Transport', category: 'HCV', active: true },
         { number: 'UP25HT4963', district: 'Nainital', transporter: 'Nainital Energy Logistics', category: 'LCV', active: true }
       ],
+      rolePermissions: {
+        ADMIN: {
+          pages: ['pageAdminVerify', 'pageAdminMaster', 'pageMsFilling', 'pageDbsUnloading', 'pageVehicleArrival'],
+          canInputEdit: true,
+          canApproveReject: true,
+          canManageMaster: true
+        },
+        MONITORING: {
+          pages: ['pageAdminVerify', 'pageAdminMaster', 'pageMsFilling', 'pageDbsUnloading', 'pageVehicleArrival'],
+          canInputEdit: false,
+          canApproveReject: false,
+          canManageMaster: false
+        },
+        MS_OPERATOR: {
+          pages: ['pageMsFilling'],
+          canInputEdit: true,
+          canApproveReject: false,
+          canManageMaster: false
+        },
+        DBS_OPERATOR: {
+          pages: ['pageDbsUnloading'],
+          canInputEdit: true,
+          canApproveReject: false,
+          canManageMaster: false
+        },
+        DRIVER: {
+          pages: ['pageVehicleArrival', 'pageDbsUnloading'],
+          canInputEdit: true,
+          canApproveReject: false,
+          canManageMaster: false
+        }
+      },
       credentials: [
-        { name: 'NB GA Admin', userId: 'admin@hpcl.in', password: 'admin123', role: 'ADMIN' },
-        { name: 'Rudrapur MS Operator', userId: 'ms.rudrapur@hpcl.in', password: 'ms123', role: 'MS_OPERATOR' },
-        { name: 'Cascade Driver', userId: 'driver.dbs@hpcl.in', password: 'dbs123', role: 'DRIVER' }
+        { name: 'NB GA Admin', userId: 'admin', password: 'admin123', role: 'ADMIN' },
+        { name: 'Monitoring Officer', userId: 'monitoring', password: 'mon123', role: 'MONITORING' },
+        { name: 'MS Angoori Operator', userId: 'msangoori', password: 'ms123', role: 'MS_OPERATOR' },
+        { name: 'MS Laxman Vidya Operator', userId: 'mslaxmanvidya', password: 'ms123', role: 'MS_OPERATOR' },
+        { name: 'MS Rajshree Operator', userId: 'msrajshree', password: 'ms123', role: 'MS_OPERATOR' },
+        { name: 'MS Wings & Nest Operator', userId: 'mswingsandnest', password: 'ms123', role: 'MS_OPERATOR' },
+        { name: 'MS Dhamora Arya Operator', userId: 'msdhamoraarya', password: 'ms123', role: 'MS_OPERATOR' },
+        { name: 'Haldwani DBS-1 Operator', userId: 'Haldwani DBS-1', password: 'dbs123', role: 'DBS_OPERATOR' },
+        { name: 'Kathgodam DBS-2 Operator', userId: 'Kathgodam DBS-2', password: 'dbs123', role: 'DBS_OPERATOR' },
+        { name: 'Kamaluaganja DBS-3 Operator', userId: 'Kamaluaganja DBS-3', password: 'dbs123', role: 'DBS_OPERATOR' },
+        { name: 'HCV HR38AD3678 Driver', userId: 'HR38AD3678', password: 'drv123', role: 'DRIVER' },
+        { name: 'HCV UK04CC0754 Driver', userId: 'UK04CC0754', password: 'drv123', role: 'DRIVER' },
+        { name: 'HCV UK04CC0755 Driver', userId: 'UK04CC0755', password: 'drv123', role: 'DRIVER' },
+        { name: 'HCV UK04CC0756 Driver', userId: 'UK04CC0756', password: 'drv123', role: 'DRIVER' },
+        { name: 'HCV HR38AC7698 Driver', userId: 'HR38AC7698', password: 'drv123', role: 'DRIVER' },
+        { name: 'HCV DL1MA6103 Driver', userId: 'DL1MA6103', password: 'drv123', role: 'DRIVER' },
+        { name: 'HCV HR38AD4557 Driver', userId: 'HR38AD4557', password: 'drv123', role: 'DRIVER' },
+        { name: 'HCV HR38AF3154 Driver', userId: 'HR38AF3154', password: 'drv123', role: 'DRIVER' },
+        { name: 'HCV HR38AC7453 Driver', userId: 'HR38AC7453', password: 'drv123', role: 'DRIVER' }
       ],
       fillingLogs: [],
       unloadingLogs: []
@@ -1184,6 +1266,7 @@
         const parsed = JSON.parse(raw);
         if (!parsed.commonMaster) parsed.commonMaster = JSON.parse(JSON.stringify(initialData.commonMaster));
         if (!parsed.cloudConfig) parsed.cloudConfig = JSON.parse(JSON.stringify(initialData.cloudConfig));
+        if (!parsed.rolePermissions) parsed.rolePermissions = JSON.parse(JSON.stringify(initialData.rolePermissions));
         return parsed;
       } catch (e) {
         return JSON.parse(JSON.stringify(initialData));
@@ -1294,6 +1377,15 @@
         const res = await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now());
         const data = await res.json();
         if (data && data.commonMaster) state.commonMaster = data.commonMaster;
+        if (data && data.rolePermissions && typeof data.rolePermissions === 'object' && Object.keys(data.rolePermissions).length) {
+          state.rolePermissions = {
+            ...(state.rolePermissions || {}),
+            ...data.rolePermissions
+          };
+          if (currentUser) {
+            buildRoleNavigation();
+          }
+        }
         if (data && Array.isArray(data.stations) && data.stations.length) state.stations = data.stations;
         if (data && Array.isArray(data.vehicles) && data.vehicles.length) state.vehicles = data.vehicles;
         if (data && Array.isArray(data.credentials) && data.credentials.length) state.credentials = data.credentials;
@@ -1710,35 +1802,145 @@
       document.getElementById('loginPassword').value = '';
     }
 
+    function normalizeIdKey(str) {
+      return String(str || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+
+    function getUserPermissions(user) {
+      const u = user || currentUser;
+      const role = (u && u.role) || 'MONITORING';
+      return (state.rolePermissions && state.rolePermissions[role]) || {
+        pages: ['pageAdminVerify'],
+        canInputEdit: role === 'ADMIN',
+        canApproveReject: role === 'ADMIN',
+        canManageMaster: role === 'ADMIN'
+      };
+    }
+
+    function getLockedMsStationForUser(user) {
+      const u = user || currentUser;
+      if (!u || u.role !== 'MS_OPERATOR') return null;
+      const uidKey = normalizeIdKey(u.userId);
+      const msList = state.stations.filter(s => s.type === 'MS');
+      let match = msList.find(s => normalizeIdKey(s.name) === uidKey || (uidKey.length > 2 && normalizeIdKey(s.name).includes(uidKey)));
+      if (!match && msList.length) match = msList[0];
+      return match || null;
+    }
+
+    function getLockedDbsStationForUser(user) {
+      const u = user || currentUser;
+      if (!u || (u.role !== 'DBS_OPERATOR' && u.role !== 'DBS_UNLOADING')) return null;
+      const uidKey = normalizeIdKey(u.userId);
+      const dbsList = state.stations.filter(s => s.type === 'DBS' || s.type === 'DCU');
+      let match = dbsList.find(s => normalizeIdKey(s.name) === uidKey || (uidKey.length > 3 && normalizeIdKey(s.name).includes(uidKey)));
+      if (!match && dbsList.length) match = dbsList[0];
+      return match || null;
+    }
+
+    function getLockedVehicleForUser(user) {
+      const u = user || currentUser;
+      if (!u || (u.role !== 'DRIVER' && u.role !== 'HCV_DRIVER')) return null;
+      const uidKey = normalizeIdKey(u.userId);
+      const match = state.vehicles.find(v => normalizeIdKey(v.number) === uidKey);
+      return match ? match.number : (u.userId ? u.userId.trim().toUpperCase() : null);
+    }
+
+    function toggleRolePermission(role, field, pageId = null) {
+      if (!state.rolePermissions) state.rolePermissions = JSON.parse(JSON.stringify(initialData.rolePermissions));
+      if (!state.rolePermissions[role]) {
+        state.rolePermissions[role] = { pages: ['pageAdminVerify'], canInputEdit: false, canApproveReject: false, canManageMaster: false };
+      }
+      const rp = state.rolePermissions[role];
+      if (field === 'page' && pageId) {
+        const idx = rp.pages.indexOf(pageId);
+        if (idx >= 0) rp.pages.splice(idx, 1);
+        else rp.pages.push(pageId);
+      } else if (field === 'canInputEdit' || field === 'canApproveReject' || field === 'canManageMaster') {
+        rp[field] = !rp[field];
+      }
+      saveDb();
+      if (currentUser && currentUser.role === role) {
+        buildRoleNavigation();
+      }
+    }
+
+    function resetDefaultRolePermissions() {
+      if (!confirm('Reset Role Access Matrix to default permissions?')) return;
+      state.rolePermissions = JSON.parse(JSON.stringify(initialData.rolePermissions));
+      saveDb();
+      buildRoleNavigation();
+    }
+
     function buildRoleNavigation() {
       const navContainer = document.getElementById('roleNavTabs');
-      const role = currentUser.role;
+      const perms = getUserPermissions(currentUser);
+      const allDefs = [
+        { id: 'pageAdminVerify', label: '1. Fleet Status, Reconciliation & Approval' },
+        { id: 'pageAdminMaster', label: '2. Master Data & Cloud Sync' },
+        { id: 'pageMsFilling', label: '3. MS Filling & Dispatch / मदर स्टेशन फिलिंग' },
+        { id: 'pageDbsUnloading', label: '4. DBS / DCU Unloading / अनलोडिंग' },
+        { id: 'pageVehicleArrival', label: '5. Vehicle Arrival & Odometer / वाहन आगमन' }
+      ];
 
-      let tabs = [];
-      if (role === 'DRIVER' || role === 'DBS_UNLOADING' || role === 'HCV_DRIVER') {
-        tabs = [
-          { id: 'pageVehicleArrival', label: '5. Vehicle Arrival & Odometer (In-Time) / वाहन आगमन' },
-          { id: 'pageDbsUnloading', label: '4. DBS / DCU Unloading / अनलोडिंग' }
-        ];
-      } else if (role === 'DBS_OPERATOR') {
-        tabs = [{ id: 'pageDbsUnloading', label: '4. DBS / DCU Unloading / अनलोडिंग' }];
-      } else if (role === 'MS_OPERATOR') {
-        tabs = [{ id: 'pageMsFilling', label: '3. MS Filling & Priority Dispatch / मदर स्टेशन फिलिंग' }];
-      } else if (role === 'ADMIN') {
-        tabs = [
-          { id: 'pageAdminVerify', label: '1. Fleet Status, Reconciliation & Approval' },
-          { id: 'pageAdminMaster', label: '2. Master Data & Cloud Sync' },
-          { id: 'pageMsFilling', label: '3. MS Filling' },
-          { id: 'pageDbsUnloading', label: '4. DBS / DCU Unloading' },
-          { id: 'pageVehicleArrival', label: '5. Vehicle Arrival' }
-        ];
-      }
-
+      const tabs = allDefs.filter(d => (perms.pages || []).includes(d.id));
       navContainer.innerHTML = tabs.map((t, idx) =>
         `<button class="tab-btn ${idx === 0 ? 'active' : ''}" data-page="${t.id}" onclick="showWorkspacePage('${t.id}')">${t.label}</button>`
       ).join('');
 
-      if (tabs.length) showWorkspacePage(tabs[0].id);
+      if (tabs.length) {
+        showWorkspacePage(tabs[0].id);
+      } else {
+        navContainer.innerHTML = `<span style="font-size:12px; color:var(--danger); font-weight:700;">No pages enabled for role ${currentUser.role}. Contact Admin.</span>`;
+      }
+    }
+
+    function applyReadOnlyAndLockState() {
+      if (!currentUser) return;
+      const perms = getUserPermissions(currentUser);
+      const lockedMs = getLockedMsStationForUser(currentUser);
+      const lockedDbs = getLockedDbsStationForUser(currentUser);
+      const lockedVeh = getLockedVehicleForUser(currentUser);
+
+      const lockTags = [];
+      if (lockedMs) lockTags.push(`MS Locked: ${lockedMs.name}`);
+      if (lockedDbs) lockTags.push(`DBS/DCU Locked: ${lockedDbs.name}`);
+      if (lockedVeh) lockTags.push(`Vehicle Locked: ${lockedVeh}`);
+      if (!perms.canInputEdit) lockTags.push('View-Only Mode');
+      if (perms.canApproveReject) lockTags.push('Approver Rights');
+
+      const roleSpan = document.getElementById('sessUserRole');
+      if (roleSpan) {
+        roleSpan.textContent = lockTags.length ? `${currentUser.role} • ${lockTags.join(' | ')}` : currentUser.role;
+      }
+
+      if (lockedMs && !isNaN(Number(lockedMs.lat)) && !isNaN(Number(lockedMs.lng))) {
+        currentGps.lat = Number(lockedMs.lat);
+        currentGps.lng = Number(lockedMs.lng);
+      } else if (lockedDbs && !isNaN(Number(lockedDbs.lat)) && !isNaN(Number(lockedDbs.lng))) {
+        currentGps.lat = Number(lockedDbs.lat);
+        currentGps.lng = Number(lockedDbs.lng);
+      }
+
+      const editableSelectors = [
+        '#pageVehicleArrival input, #pageVehicleArrival select, #pageVehicleArrival button.btn-success',
+        '#pageDbsUnloading input, #pageDbsUnloading select, #pageDbsUnloading button.btn-red, #pageDbsUnloading button.btn-success',
+        '#pageMsFilling input, #pageMsFilling select, #pageMsFilling button.btn-red, #pageMsFilling button.btn-success',
+        '#pageAdminMaster input, #pageAdminMaster select, #pageAdminMaster button.btn-primary, #pageAdminMaster button.btn-success, #pageAdminMaster button.btn-red'
+      ];
+      editableSelectors.forEach(sel => {
+        document.querySelectorAll(sel).forEach(el => {
+          if (!perms.canInputEdit) {
+            el.disabled = true;
+          } else if (el.id !== 'cmNightPctInput' && el.id !== 'arrAutoStationField' && !(el.id === 'stNonOpHrsInput' && document.getElementById('stOpStatusInput').value === 'Operational')) {
+            el.disabled = false;
+          }
+        });
+      });
+
+      document.querySelectorAll('#adminVerifyList button.btn-success, #adminVerifyList button.btn-red').forEach(btn => {
+        btn.disabled = !perms.canApproveReject;
+        btn.style.opacity = perms.canApproveReject ? '1' : '0.45';
+      });
     }
 
     function showWorkspacePage(pageId) {
@@ -1796,9 +1998,13 @@
         return;
       }
 
+      const lockedMs = getLockedMsStationForUser(currentUser);
+      const lockedDbs = getLockedDbsStationForUser(currentUser);
+      const lockedVeh = getLockedVehicleForUser(currentUser);
+
       if (arrType === 'MS') {
-        const vehicle = document.getElementById('arrMsVehicleSelect').value;
-        const msMatch = findNearestStation(currentGps.lat, currentGps.lng, ['MS']);
+        const vehicle = lockedVeh || document.getElementById('arrMsVehicleSelect').value;
+        const msMatch = lockedMs ? { station: lockedMs, distMeters: 0 } : findNearestStation(currentGps.lat, currentGps.lng, ['MS']);
         const stationName = msMatch.station ? msMatch.station.name : 'Mother Station';
         if (!vehicle) { alert('Select arriving vehicle.'); return; }
         if (!checkOdometerMonotonicity(vehicle, odoKm)) return;
@@ -1841,7 +2047,7 @@
         alert(`MS Arrival recorded at ${stationName}! In-Time: ${dt.fullStamp} | Odometer: ${odoKm} KM.`);
       } else {
         const parentId = document.getElementById('arrDbsTripSelect').value;
-        const dbsMatch = findNearestStation(currentGps.lat, currentGps.lng, ['DBS', 'DCU']);
+        const dbsMatch = lockedDbs ? { station: lockedDbs, distMeters: 0 } : findNearestStation(currentGps.lat, currentGps.lng, ['DBS', 'DCU']);
         const stationName = dbsMatch.station ? dbsMatch.station.name : 'DBS Station';
         const parentTrip = state.fillingLogs.find(t => t.id === parentId);
         if (!parentTrip) { alert('Select an active In-Transit trip.'); return; }
@@ -2883,8 +3089,38 @@
     /********************************************************************
      * 14. RENDER ALL UI ELEMENTS & EXCEL EXPORT
      ********************************************************************/
+    function renderRolePermissionsMatrix() {
+      const tbody = document.getElementById('rolePermissionsTableBody');
+      if (!tbody) return;
+      const rolesOrder = ['ADMIN', 'MONITORING', 'MS_OPERATOR', 'DBS_OPERATOR', 'DRIVER'];
+      const pageCols = [
+        'pageAdminVerify',
+        'pageAdminMaster',
+        'pageMsFilling',
+        'pageDbsUnloading',
+        'pageVehicleArrival'
+      ];
+      tbody.innerHTML = rolesOrder.map(r => {
+        const rp = (state.rolePermissions && state.rolePermissions[r]) || { pages: [], canInputEdit: false, canApproveReject: false, canManageMaster: false };
+        const pageChecks = pageCols.map(pId => {
+          const checked = (rp.pages || []).includes(pId) ? 'checked' : '';
+          return `<td style="text-align:center;"><input type="checkbox" ${checked} onchange="toggleRolePermission('${r}','page','${pId}')" /></td>`;
+        }).join('');
+        return `<tr>
+          <td><strong>${r}</strong></td>
+          ${pageChecks}
+          <td style="text-align:center;"><input type="checkbox" ${rp.canInputEdit ? 'checked' : ''} onchange="toggleRolePermission('${r}','canInputEdit')" /></td>
+          <td style="text-align:center;"><input type="checkbox" ${rp.canApproveReject ? 'checked' : ''} onchange="toggleRolePermission('${r}','canApproveReject')" /></td>
+          <td style="text-align:center;"><input type="checkbox" ${rp.canManageMaster ? 'checked' : ''} onchange="toggleRolePermission('${r}','canManageMaster')" /></td>
+        </tr>`;
+      }).join('');
+    }
+
     function renderAll() {
       const dt = getSystemDateTimeIST();
+      const lockedMs = getLockedMsStationForUser(currentUser);
+      const lockedDbs = getLockedDbsStationForUser(currentUser);
+      const lockedVeh = getLockedVehicleForUser(currentUser);
       const cm = state.commonMaster;
       document.getElementById('cmDayPctInput').value = cm.dayDemandPct;
       document.getElementById('cmNightPctInput').value = cm.nightDemandPct;
@@ -2911,7 +3147,7 @@
 
       // Page 5 Arrival Dropdowns
       toggleArrivalTripOrVehicle();
-      const activeVehs = state.vehicles.filter(v => v.active);
+      const activeVehs = state.vehicles.filter(v => v.active && (!lockedVeh || v.number === lockedVeh));
       const msNearest = findNearestStation(currentGps.lat, currentGps.lng, ['MS']);
       const curMsDist = (msNearest.station && msNearest.station.district || '').trim().toLowerCase();
       const sameDistVehs = curMsDist
@@ -2934,7 +3170,7 @@
       document.getElementById('arrMsVehicleSelect').innerHTML = vehOptHtml || activeVehs
         .map(v => `<option value="${v.number}">${v.number} [${v.district || 'NB'}] (${v.category})</option>`).join('');
 
-      const inTransit = state.fillingLogs.filter(f => f.status === 'In_Transit');
+      const inTransit = state.fillingLogs.filter(f => f.status === 'In_Transit' && (!lockedVeh || f.vehicle === lockedVeh));
       document.getElementById('arrDbsTripSelect').innerHTML = inTransit.length
         ? inTransit.map(t => {
             const rem = getCascadeRemainingBalance(t);
@@ -2971,8 +3207,8 @@
       }
 
       // Page 3 MS Dropdowns
-      const msArrivedList = state.fillingLogs.filter(f => f.status === 'Arrived_At_MS');
-      const msPhase1List = state.fillingLogs.filter(f => f.status === 'Phase1_In_Progress');
+      const msArrivedList = state.fillingLogs.filter(f => f.status === 'Arrived_At_MS' && (!lockedMs || f.station === lockedMs.name) && (!lockedVeh || f.vehicle === lockedVeh));
+      const msPhase1List = state.fillingLogs.filter(f => f.status === 'Phase1_In_Progress' && (!lockedMs || f.station === lockedMs.name) && (!lockedVeh || f.vehicle === lockedVeh));
       document.getElementById('msDraftBadge').textContent = `${msArrivedList.length} Arrived | ${msPhase1List.length} Filling`;
 
       document.getElementById('msPhase1ArrivedSelect').innerHTML = msArrivedList.length
@@ -2986,8 +3222,8 @@
       updateMsPhase2Preview();
 
       // Page 4 DBS Dropdowns
-      const dbsArrivedList = state.unloadingLogs.filter(u => u.status === 'Arrived_At_DBS');
-      const dbsPhase1List = state.unloadingLogs.filter(u => u.status === 'Phase1_In_Progress');
+      const dbsArrivedList = state.unloadingLogs.filter(u => u.status === 'Arrived_At_DBS' && (!lockedDbs || u.station === lockedDbs.name) && (!lockedVeh || u.vehicle === lockedVeh));
+      const dbsPhase1List = state.unloadingLogs.filter(u => u.status === 'Phase1_In_Progress' && (!lockedDbs || u.station === lockedDbs.name) && (!lockedVeh || u.vehicle === lockedVeh));
       document.getElementById('dbsDraftBadge').textContent = `${dbsArrivedList.length} Arrived | ${dbsPhase1List.length} Unloading`;
 
       document.getElementById('dbsPhase1ArrivedSelect').innerHTML = dbsArrivedList.length
@@ -3198,6 +3434,9 @@
           </td>
         </tr>
       `).join('');
+
+      renderRolePermissionsMatrix();
+      applyReadOnlyAndLockState();
     }
 
     function ensureXlsxLoaded(callback) {
