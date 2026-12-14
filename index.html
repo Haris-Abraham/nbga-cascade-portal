@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HPCL — CNG Cascade Arrival, Filling, Reconciliation & Cloud Sync Portal (NB GA v20)</title>
+  <title>HPCL — CNG Cascade Arrival, Filling, Reconciliation & Cloud Sync Portal (NB GA v21)</title>
   <style>
     :root {
       --hp-navy: #002b5c;
@@ -956,8 +956,13 @@
           </div>
           <div class="grid-4">
             <div class="form-group" id="stNonOpHrsGroup">
-              <label>Tentative Non-Operational Hours</label>
-              <input type="number" step="0.5" min="0" id="stNonOpHrsInput" class="form-control" value="0" placeholder="e.g. 3 or 5.5" />
+              <label>Tentative Non-Operational Hours & Auto-Revert</label>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <input type="number" step="0.5" min="0" id="stNonOpHrsInput" class="form-control" value="0" placeholder="e.g. 2 or 3.5" style="flex:1;" />
+                <label style="display:flex; align-items:center; gap:4px; font-size:11px; white-space:nowrap; cursor:pointer; background:#f8fafc; padding:6px 8px; border:1px solid #cbd5e1; border-radius:6px;">
+                  <input type="checkbox" id="stAutoRevertInput" checked /> Auto-Revert
+                </label>
+              </div>
             </div>
             <div class="form-group">
               <label>Potential Demand (Kg / Day)</label>
@@ -1156,8 +1161,8 @@
   </footer>
 
   <script>
-    const DB_KEY = 'HPCL_NBGA_PORTAL_V20';
-    const SESSION_KEY = 'HPCL_NBGA_SESSION_V20';
+    const DB_KEY = 'HPCL_NBGA_PORTAL_V21';
+    const SESSION_KEY = 'HPCL_NBGA_SESSION_V21';
     let currentUser = null;
     let currentGps = { lat: 29.2183, lng: 79.5130 };
     let capturedPhotos = {};
@@ -1393,7 +1398,9 @@
         if (data && Array.isArray(data.fillingLogs)) state.fillingLogs = data.fillingLogs;
         if (data && Array.isArray(data.unloadingLogs)) state.unloadingLogs = data.unloadingLogs;
         state.cloudConfig.lastSyncTime = getSystemDateTimeIST().sysTime;
-        saveDb(false);
+        if (!checkStationAutoReverts(false)) {
+          saveDb(false);
+        }
         if (!silent) alert('Pulled latest records and master data from Google Sheets successfully.');
       } catch (e) {
         if (!silent) alert('Could not fetch JSON from Web App URL. Verify Apps Script is deployed with access set to "Anyone".');
@@ -1447,11 +1454,16 @@
       };
     }
 
+    let _tickSec = 0;
     setInterval(() => {
       const dt = getSystemDateTimeIST();
       document.getElementById('liveClock').textContent = dt.sysTime;
       document.getElementById('sysDateDisplay').textContent = dt.sysDate;
       document.getElementById('opDateDisplay').textContent = dt.opDate;
+      _tickSec++;
+      if (_tickSec % 15 === 0) {
+        checkStationAutoReverts(true);
+      }
     }, 1000);
 
     /********************************************************************
@@ -1932,7 +1944,7 @@
         document.querySelectorAll(sel).forEach(el => {
           if (!perms.canInputEdit) {
             el.disabled = true;
-          } else if (el.id !== 'cmNightPctInput' && el.id !== 'arrAutoStationField' && !(el.id === 'stNonOpHrsInput' && document.getElementById('stOpStatusInput').value === 'Operational')) {
+          } else if (el.id !== 'cmNightPctInput' && el.id !== 'arrAutoStationField' && !((el.id === 'stNonOpHrsInput' || el.id === 'stAutoRevertInput') && document.getElementById('stOpStatusInput').value === 'Operational')) {
             el.disabled = false;
           }
         });
@@ -2697,15 +2709,48 @@
       alert('Common Master Parameters saved!');
     }
 
+    function formatRemainingCountdown(ms) {
+      if (ms <= 0) return '00:00';
+      const totalMins = Math.ceil(ms / 60000);
+      const hrs = Math.floor(totalMins / 60);
+      const mins = totalMins % 60;
+      return `${String(hrs).padStart(2, '0')}h ${String(mins).padStart(2, '0')}m`;
+    }
+
+    function checkStationAutoReverts(triggerRender = false) {
+      if (!state || !Array.isArray(state.stations)) return false;
+      const nowMs = Date.now();
+      let changed = false;
+      state.stations.forEach(s => {
+        if (s.opStatus === 'Non-Operational' && s.autoRevert && s.nonOpUntilMs && nowMs >= Number(s.nonOpUntilMs)) {
+          s.opStatus = 'Operational';
+          s.nonOpHrs = 0;
+          s.nonOpUntilMs = null;
+          changed = true;
+        }
+      });
+      if (changed) {
+        saveDb(true);
+      } else if (triggerRender && currentUser) {
+        // Refresh countdown labels if any station has an active timer
+        const hasActiveTimer = state.stations.some(s => s.opStatus === 'Non-Operational' && s.autoRevert && s.nonOpUntilMs);
+        if (hasActiveTimer) renderAll();
+      }
+      return changed;
+    }
+
     function toggleNonOpHoursField() {
       const st = document.getElementById('stOpStatusInput').value;
       const inp = document.getElementById('stNonOpHrsInput');
+      const chk = document.getElementById('stAutoRevertInput');
       if (st === 'Operational') {
         inp.value = 0;
         inp.disabled = true;
+        if (chk) chk.disabled = true;
       } else {
         inp.disabled = false;
-        if (parseFloat(inp.value) === 0) inp.value = 3;
+        if (chk) chk.disabled = false;
+        if (parseFloat(inp.value) === 0) inp.value = 2;
       }
     }
 
@@ -2726,6 +2771,10 @@
       const type = document.getElementById('stTypeInput').value;
       const opStatus = document.getElementById('stOpStatusInput').value;
       const nonOpHrs = opStatus === 'Non-Operational' ? (parseFloat(document.getElementById('stNonOpHrsInput').value) || 0) : 0;
+      const autoRevert = opStatus === 'Non-Operational' && nonOpHrs > 0 ? Boolean(document.getElementById('stAutoRevertInput').checked) : false;
+      const nonOpUntilMs = (opStatus === 'Non-Operational' && autoRevert && nonOpHrs > 0)
+        ? (Date.now() + Math.round(nonOpHrs * 3600000))
+        : null;
       const demandKg = parseFloat(document.getElementById('stDemandInput').value) || 0;
       const opFrom = document.getElementById('stFromTimeInput').value || '06:00';
       const opTo = document.getElementById('stToTimeInput').value || '06:00';
@@ -2736,7 +2785,7 @@
         alert('Enter Station Name, District, Type, Latitude, and Longitude.');
         return;
       }
-      const obj = { name, district, type, opStatus, nonOpHrs, demandKg, opFrom, opTo, lat, lng };
+      const obj = { name, district, type, opStatus, nonOpHrs, autoRevert, nonOpUntilMs, demandKg, opFrom, opTo, lat, lng };
       if (editStationIdx !== null) {
         state.stations[editStationIdx] = obj;
         editStationIdx = null;
@@ -2755,6 +2804,9 @@
       document.getElementById('stTypeInput').value = s.type;
       document.getElementById('stOpStatusInput').value = s.opStatus || 'Operational';
       document.getElementById('stNonOpHrsInput').value = s.nonOpHrs || 0;
+      if (document.getElementById('stAutoRevertInput')) {
+        document.getElementById('stAutoRevertInput').checked = s.autoRevert !== false;
+      }
       toggleNonOpHoursField();
       document.getElementById('stDemandInput').value = s.demandKg || 0;
       document.getElementById('stFromTimeInput').value = s.opFrom || '06:00';
@@ -2770,6 +2822,9 @@
       document.getElementById('stDistrictInput').value = '';
       document.getElementById('stOpStatusInput').value = 'Operational';
       document.getElementById('stNonOpHrsInput').value = '0';
+      if (document.getElementById('stAutoRevertInput')) {
+        document.getElementById('stAutoRevertInput').checked = true;
+      }
       toggleNonOpHoursField();
       document.getElementById('stDemandInput').value = '';
       document.getElementById('stFromTimeInput').value = '06:00';
@@ -3395,7 +3450,7 @@
           <td><span class="status-pill st-arrived">${s.district || 'Nainital'}</span></td>
           <td>${s.type}</td>
           <td><span class="status-pill ${isNonOp ? 'st-rejected' : 'st-completed'}">${s.opStatus || 'Operational'}</span></td>
-          <td>${isNonOp ? `<strong>${s.nonOpHrs} hrs</strong>` : '-'}</td>
+          <td>${isNonOp ? `<strong>${s.nonOpHrs} hrs</strong>${(s.autoRevert && s.nonOpUntilMs) ? `<br><span style="font-size:10.5px; color:#0369a1;">⏱ Auto-reverts in ${formatRemainingCountdown(Number(s.nonOpUntilMs) - Date.now())}</span>` : '<br><span style="font-size:10.5px; color:#64748b;">Manual reset</span>'}` : '-'}</td>
           <td>${s.demandKg || 0} Kg</td>
           <td><strong>${effDem} Kg</strong></td>
           <td>${s.opFrom || '06:00'} → ${s.opTo || '06:00'}</td>
@@ -3656,6 +3711,7 @@
 
     initCloudUrlFromQueryOrDefault();
     toggleNonOpHoursField();
+    checkStationAutoReverts(false);
     restoreSession();
     renderAll();
     if (state.cloudConfig && state.cloudConfig.webhookUrl) {
