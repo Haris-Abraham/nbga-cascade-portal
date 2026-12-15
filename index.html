@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HPCL — CNG Cascade Arrival, Filling, Reconciliation & Cloud Sync Portal (NB GA v21)</title>
+  <title>HPCL — CNG Cascade Arrival, Filling, Reconciliation & Cloud Sync Portal (NB GA v22)</title>
   <style>
     :root {
       --hp-navy: #002b5c;
@@ -1161,8 +1161,8 @@
   </footer>
 
   <script>
-    const DB_KEY = 'HPCL_NBGA_PORTAL_V21';
-    const SESSION_KEY = 'HPCL_NBGA_SESSION_V21';
+    const DB_KEY = 'HPCL_NBGA_PORTAL_V22';
+    const SESSION_KEY = 'HPCL_NBGA_SESSION_V22';
     let currentUser = null;
     let currentGps = { lat: 29.2183, lng: 79.5130 };
     let capturedPhotos = {};
@@ -1392,7 +1392,15 @@
             buildRoleNavigation();
           }
         }
-        if (data && Array.isArray(data.stations) && data.stations.length) state.stations = data.stations;
+        if (data && Array.isArray(data.stations) && data.stations.length) {
+          state.stations = data.stations.map(s => ({
+            ...s,
+            opFrom: normalizeTimeHHMM_(s.opFrom, '06:00'),
+            opTo: normalizeTimeHHMM_(s.opTo, '06:00'),
+            demandKg: sanitizeStationNumber_(s.demandKg, 0),
+            nonOpHrs: sanitizeStationNumber_(s.nonOpHrs, 0)
+          }));
+        }
         if (data && Array.isArray(data.vehicles) && data.vehicles.length) state.vehicles = data.vehicles;
         if (data && Array.isArray(data.credentials) && data.credentials.length) state.credentials = data.credentials;
         if (data && Array.isArray(data.fillingLogs)) state.fillingLogs = data.fillingLogs;
@@ -1528,9 +1536,34 @@
     /********************************************************************
      * 4. DEMAND ADJUSTMENT & CLUBBED PARTIAL UNLOADING PLAN (MAX 20 KM)
      ********************************************************************/
+    function normalizeTimeHHMM_(val, fallback = '06:00') {
+      if (val === null || val === undefined || val === '') return fallback;
+      const str = String(val).trim();
+      const hmMatch = str.match(/^(\d{1,2}):(\d{2})/);
+      if (hmMatch) {
+        const hh = Math.min(23, Math.max(0, parseInt(hmMatch[1], 10)));
+        const mm = Math.min(59, Math.max(0, parseInt(hmMatch[2], 10)));
+        return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+      }
+      const d = new Date(str);
+      if (!isNaN(d.getTime())) {
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      }
+      return fallback;
+    }
+
+    function sanitizeStationNumber_(val, fallback = 0) {
+      if (val === null || val === undefined || val === '') return fallback;
+      const n = Number(val);
+      if (!isFinite(n) || Math.abs(n) > 1e9) return fallback;
+      return n;
+    }
+
     function getStationScheduledOpHours(station) {
-      const [fh, fm] = (station.opFrom || '06:00').split(':').map(Number);
-      const [th, tm] = (station.opTo || '06:00').split(':').map(Number);
+      const fromStr = normalizeTimeHHMM_(station && station.opFrom, '06:00');
+      const toStr = normalizeTimeHHMM_(station && station.opTo, '06:00');
+      const [fh, fm] = fromStr.split(':').map(Number);
+      const [th, tm] = toStr.split(':').map(Number);
       const startMin = fh * 60 + fm;
       const endMin = th * 60 + tm;
       if (startMin === endMin) return 24;
@@ -1538,7 +1571,7 @@
     }
 
     function getEffectiveAdjustedDemand(station) {
-      const baseDemand = Number(station.demandKg || 0);
+      const baseDemand = sanitizeStationNumber_(station && station.demandKg, 0);
       if (baseDemand <= 0) return 0;
 
       const schedHrs = getStationScheduledOpHours(station);
@@ -3451,9 +3484,9 @@
           <td>${s.type}</td>
           <td><span class="status-pill ${isNonOp ? 'st-rejected' : 'st-completed'}">${s.opStatus || 'Operational'}</span></td>
           <td>${isNonOp ? `<strong>${s.nonOpHrs} hrs</strong>${(s.autoRevert && s.nonOpUntilMs) ? `<br><span style="font-size:10.5px; color:#0369a1;">⏱ Auto-reverts in ${formatRemainingCountdown(Number(s.nonOpUntilMs) - Date.now())}</span>` : '<br><span style="font-size:10.5px; color:#64748b;">Manual reset</span>'}` : '-'}</td>
-          <td>${s.demandKg || 0} Kg</td>
+          <td>${sanitizeStationNumber_(s.demandKg, 0)} Kg</td>
           <td><strong>${effDem} Kg</strong></td>
-          <td>${s.opFrom || '06:00'} → ${s.opTo || '06:00'}</td>
+          <td>${normalizeTimeHHMM_(s.opFrom, '06:00')} → ${normalizeTimeHHMM_(s.opTo, '06:00')}</td>
           <td>${Number(s.lat).toFixed(4)}, ${Number(s.lng).toFixed(4)}</td>
           <td style="display:flex; gap:6px;">
             <button class="btn btn-outline btn-sm" onclick="editMasterStation(${i})">Edit</button>
