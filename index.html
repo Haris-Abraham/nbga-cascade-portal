@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HPCL — CNG Cascade Arrival, Filling, Reconciliation & Cloud Sync Portal (NB GA v22)</title>
+  <title>HPCL — CNG Cascade Arrival, Filling, Reconciliation & Cloud Sync Portal (NB GA v23)</title>
   <style>
     :root {
       --hp-navy: #002b5c;
@@ -1161,8 +1161,8 @@
   </footer>
 
   <script>
-    const DB_KEY = 'HPCL_NBGA_PORTAL_V22';
-    const SESSION_KEY = 'HPCL_NBGA_SESSION_V22';
+    const DB_KEY = 'HPCL_NBGA_PORTAL_V23';
+    const SESSION_KEY = 'HPCL_NBGA_SESSION_V23';
     let currentUser = null;
     let currentGps = { lat: 29.2183, lng: 79.5130 };
     let capturedPhotos = {};
@@ -1393,13 +1393,28 @@
           }
         }
         if (data && Array.isArray(data.stations) && data.stations.length) {
-          state.stations = data.stations.map(s => ({
-            ...s,
-            opFrom: normalizeTimeHHMM_(s.opFrom, '06:00'),
-            opTo: normalizeTimeHHMM_(s.opTo, '06:00'),
-            demandKg: sanitizeStationNumber_(s.demandKg, 0),
-            nonOpHrs: sanitizeStationNumber_(s.nonOpHrs, 0)
-          }));
+          const prevByName = {};
+          (state.stations || []).forEach(ps => {
+            if (ps && ps.name) prevByName[String(ps.name).trim().toLowerCase()] = ps;
+          });
+          state.stations = data.stations.map(s => {
+            const key = String(s.name || '').trim().toLowerCase();
+            const prev = prevByName[key] || {};
+            const rawDemNum = Number(s.demandKg);
+            const isValidDem = s.demandKg !== '' && s.demandKg !== null && s.demandKg !== undefined && isFinite(rawDemNum) && Math.abs(rawDemNum) <= 1e9;
+            const resolvedDemand = isValidDem ? rawDemNum : sanitizeStationNumber_(prev.demandKg, 0);
+            const rawNonOpNum = Number(s.nonOpHrs);
+            const isValidNonOp = s.nonOpHrs !== '' && s.nonOpHrs !== null && s.nonOpHrs !== undefined && isFinite(rawNonOpNum) && Math.abs(rawNonOpNum) <= 1e9;
+            const resolvedNonOp = isValidNonOp ? rawNonOpNum : sanitizeStationNumber_(prev.nonOpHrs, 0);
+            return {
+              ...prev,
+              ...s,
+              opFrom: normalizeTimeHHMM_(s.opFrom, prev.opFrom || '06:00'),
+              opTo: normalizeTimeHHMM_(s.opTo, prev.opTo || '06:00'),
+              demandKg: resolvedDemand,
+              nonOpHrs: resolvedNonOp
+            };
+          });
         }
         if (data && Array.isArray(data.vehicles) && data.vehicles.length) state.vehicles = data.vehicles;
         if (data && Array.isArray(data.credentials) && data.credentials.length) state.credentials = data.credentials;
